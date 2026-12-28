@@ -8,7 +8,9 @@ import {
   csvUrl,
   datasetUrl,
   downloadSchedule,
+  isProvisional,
   loadSchedules,
+  officialSource,
   refreshSchedules,
   setRetryDelay,
   trimSchedule,
@@ -123,5 +125,28 @@ describe("refreshSchedules and loadSchedules", () => {
     writeFileSync(join(dir, "sperrmuell-2025.csv"), trimSchedule(fixture)!);
     writeFileSync(join(dir, "sperrmuell-2026.csv"), trimSchedule(fixture)!);
     expect(loadSchedules([2027, 2028], dir).map((s) => s.year)).toEqual([2026]);
+  });
+});
+
+describe("a provisional year", () => {
+  const lookup = "https://www.bonnorange.de/service/privatpersonen/abfuhrtermine/termine";
+
+  it("stays until the official file is out, which then replaces file and source", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "termine-"));
+    const early = trimSchedule(fixture)!.replace(/^([^\n]*\n[^\n]*\n)[^]*$/, "$1");
+    writeFileSync(join(dir, "sperrmuell-2027.csv"), early);
+    writeFileSync(join(dir, "quellen.json"), JSON.stringify({ 2026: csvUrl(2026), 2027: lookup }));
+
+    await refreshSchedules([2027], { dir, fetchFn: fakeFetch({}).fetchFn });
+    expect(loadSchedules([2027], dir)).toEqual([{ year: 2027, url: lookup, text: early }]);
+    expect(isProvisional(lookup)).toBe(true);
+    expect(officialSource(dir)).toBe(csvUrl(2026));
+
+    const { fetchFn } = fakeFetch({ [csvUrl(2027)]: fixture });
+    expect(await refreshSchedules([2027], { dir, fetchFn })).toEqual([{ year: 2027, status: "changed" }]);
+    const [now] = loadSchedules([2027], dir);
+    expect(now.text).toBe(trimSchedule(fixture));
+    expect(isProvisional(now.url)).toBe(false);
+    expect(officialSource(dir)).toBe(csvUrl(2027));
   });
 });

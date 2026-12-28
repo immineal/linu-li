@@ -47,6 +47,11 @@ export function daysBetween(a: IsoDate, b: IsoDate): number {
   return Math.round((parseIsoDate(b).getTime() - parseIsoDate(a).getTime()) / msPerDay);
 }
 
+/** Does this date belong to the year whose dates are not official yet? */
+export function isProvisionalDate(date: IsoDate, provisional: { year: number } | undefined): boolean {
+  return provisional !== undefined && date.startsWith(`${provisional.year}-`);
+}
+
 /** "Heute" / "Morgen" / "Gestern" / "in 5 Tagen" / "vor 3 Tagen". */
 export function relativeDayLabel(date: IsoDate, today: IsoDate): string {
   const diff = daysBetween(today, date);

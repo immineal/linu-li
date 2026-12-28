@@ -133,7 +133,9 @@ unmatched) — see `data/index.json` for the latest numbers.
 ## Schedules, and the yearly update
 
 bonnorange publishes the collection schedule once a year as a new 25 MB CSV
-(`ABFUHRTERMINE2027OpenData.csv` and so on), usually in December. Only its
+(`ABFUHRTERMINE2027OpenData.csv` and so on). The portal dates the last three
+28 February 2025, 27 February 2026 and 3 April 2024, so there can be a gap
+after New Year. Only its
 Sperrmüll rows matter here, and `npm run schedules` keeps those, trimmed to
 the columns the build reads, as `etl/termine/sperrmuell-<year>.csv`, with the
 source addresses in `etl/termine/quellen.json`. Those files are committed:
@@ -154,6 +156,20 @@ per segment" check runs per year.
 a schedule is new or revised, it rebuilds the data, commits it to `main` with
 a `-` in the site's update note (so visitors get no prompt), and starts the
 tests; the deploy follows them. Nothing needs doing by hand.
+
+### 2027 is provisional for now
+
+The 2027 file was not out when the 2026 dates ended, but bonnorange's public
+[address lookup](https://www.bonnorange.de/service/privatpersonen/abfuhrtermine/termine)
+already had the dates. On 28 December 2026 every street of the 2026 list was
+looked up there, and `etl/termine/sperrmuell-2027.csv` was written from the
+answers: the sections of 2026 with the dates of 2027. A section is in it only
+if an address confirmed its dates; 174 sections, mostly squares, paths and
+bridges without a registered address, are not.
+
+A year whose source in `quellen.json` is not on opendata.bonn.de counts as
+provisional, and the map says "vorläufig" next to its dates. Once the official
+file is out, the weekly workflow overwrites both, and the label goes away.
 
 To build from a file you have lying around instead:
 

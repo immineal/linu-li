@@ -140,6 +140,23 @@ function readSources(dir: string): Record<string, string> {
   return existsSync(path) ? JSON.parse(readFileSync(path, "utf-8")) : {};
 }
 
+/**
+ * A year whose dates did not come from the city's open data file, but were
+ * looked up address by address before that file was out. The map calls them
+ * "vorläufig". refreshSchedules overwrites file and address with the official
+ * ones as soon as they exist, and with that the label goes away.
+ */
+export function isProvisional(url: string): boolean {
+  return new URL(url).hostname !== "opendata.bonn.de";
+}
+
+/** The newest official file on record: the licence and the street list are its. */
+export function officialSource(dir = TERMINE_DIR): string | undefined {
+  return Object.entries(readSources(dir))
+    .filter(([, url]) => !isProvisional(url))
+    .sort(([a], [b]) => Number(b) - Number(a))[0]?.[1];
+}
+
 export type RefreshStatus = "new" | "changed" | "same" | "missing";
 
 /** Download the window's years into `dir`. A year not published leaves its file (if any) alone. */

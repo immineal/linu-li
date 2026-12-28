@@ -74,6 +74,8 @@ export interface BuildIndex {
     license: string;
     dataDate: string;
   };
+  /** Set while a year's dates come from the address lookup, not the official file. */
+  provisional?: { year: number; url: string };
   totals: {
     sperrmuellSegmentsParsed: number;
     matchedExact: number;
