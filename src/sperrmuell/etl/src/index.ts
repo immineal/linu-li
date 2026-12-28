@@ -11,7 +11,7 @@ import { matchSegments } from "./match.js";
 import { parseSperrmuellSegments } from "./parseSegments.js";
 import { DATA_DIR } from "./paths.js";
 import { buildRoutePolygons } from "./routePolygons.js";
-import { LICENSE, loadSchedules, windowYears, type Schedule } from "./schedules.js";
+import { LICENSE, isProvisional, loadSchedules, officialSource, windowYears, type Schedule } from "./schedules.js";
 import type { BuildStats, SperrmuellSegment } from "./types.js";
 import { mergeYears } from "./years.js";
 
@@ -68,8 +68,11 @@ async function main(): Promise<void> {
   const segments: SperrmuellSegment[] = mergeYears(years);
   console.log(`[build] ${segments.length} segments over ${years.map((y) => y.year).join(", ")}`);
 
-  const froms = years.map((y) => y.from).filter(Boolean).sort();
-  const tos = years.map((y) => y.to).filter(Boolean).sort();
+  const provisional = inputPath ? undefined : years.find((y) => isProvisional(y.url));
+  const official = years.filter((y) => y !== provisional);
+  const dated = official.length > 0 ? official : years;
+  const froms = dated.map((y) => y.from).filter(Boolean).sort();
+  const tos = dated.map((y) => y.to).filter(Boolean).sort();
   const dataDate = froms.length && tos.length ? `${froms[0]} – ${tos[tos.length - 1]}` : "unknown";
 
   console.log("[build] fetching OpenStreetMap data for Bonn (this can take a while)...");
@@ -124,10 +127,11 @@ async function main(): Promise<void> {
   const buildStats: BuildStats = {
     generatedAt: new Date().toISOString(),
     sourceCsv: {
-      url: years[years.length - 1].url,
+      url: official[official.length - 1]?.url ?? officialSource() ?? years[years.length - 1].url,
       license: LICENSE,
       dataDate,
     },
+    ...(provisional && { provisional: { year: provisional.year, url: provisional.url } }),
     totals: {
       sperrmuellSegmentsParsed: segments.length,
       matchedExact: stats.matchedExact,

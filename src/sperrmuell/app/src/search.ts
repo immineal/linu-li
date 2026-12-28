@@ -2,8 +2,8 @@ import type { AppData, SegmentFeature } from "./dataLoader.js";
 import { normalizeStreetName } from "./streetName.js";
 import { addressMatchesPredicate } from "./predicate.js";
 import { colorForDate } from "./colors.js";
-import { formatDateLabel, relativeDayLabel } from "./dateUtils.js";
-import type { GeometryConfidence, IsoDate } from "./types.js";
+import { formatDateLabel, isProvisionalDate, relativeDayLabel } from "./dateUtils.js";
+import type { BuildIndex, GeometryConfidence, IsoDate } from "./types.js";
 
 export interface ParsedAddress {
   street: string;
@@ -51,6 +51,7 @@ export function renderSearchResult(
   today: IsoDate,
   onDateClick: (date: IsoDate) => void,
   onHide?: () => void,
+  provisional?: BuildIndex["provisional"],
 ): void {
   container.innerHTML = "";
   const suffixLabel = address.suffix;
@@ -92,6 +93,22 @@ export function renderSearchResult(
       dateList.appendChild(li);
     }
     card.appendChild(dateList);
+
+    // A street can be missing from the provisional year; without a word, that
+    // would read as "no collection there".
+    if (provisional) {
+      const note = document.createElement("p");
+      note.className = "search-confidence-note";
+      const known = match.properties.dates.some((d) => isProvisionalDate(d, provisional));
+      note.append(known ? `Termine ${provisional.year} vorläufig, verbindlich: ` : `Termine ${provisional.year} noch nicht bekannt, siehe `);
+      const link = document.createElement("a");
+      link.href = provisional.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "bonnorange";
+      note.append(link);
+      card.appendChild(note);
+    }
 
     if (match.properties.geometryConfidence !== "exact") {
       const note = document.createElement("p");

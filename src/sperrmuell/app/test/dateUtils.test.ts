@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isProvisionalDate,
   compareIsoDates,
   daysBetween,
   formatDateLabel,
@@ -60,5 +61,13 @@ describe("relativeDayLabel", () => {
 describe("todayIso", () => {
   it("formats a Date as local YYYY-MM-DD", () => {
     expect(todayIso(new Date(2026, 5, 15))).toBe("2026-06-15");
+  });
+});
+
+describe("isProvisionalDate", () => {
+  it("is true only for the year that is not official yet", () => {
+    expect(isProvisionalDate("2027-03-09", { year: 2027 })).toBe(true);
+    expect(isProvisionalDate("2026-12-23", { year: 2027 })).toBe(false);
+    expect(isProvisionalDate("2027-03-09", undefined)).toBe(false);
   });
 });

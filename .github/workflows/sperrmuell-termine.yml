@@ -1,7 +1,7 @@
 name: Sperrmüll-Termine
 
-# Bonn publishes the bulky-waste schedule once a year, as a new file, usually
-# in December for the year after. This looks every Monday whether this year's
+# Bonn publishes the bulky-waste schedule once a year, as a new file. The last
+# three came out between the end of February and early April of their own year. This looks every Monday whether this year's
 # or next year's schedule is new or was revised, and if so rebuilds the map's
 # data and puts it on main. The map then shows both years, so it keeps going
 # past December without anyone having to remember.

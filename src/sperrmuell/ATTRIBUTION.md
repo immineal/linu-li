@@ -10,6 +10,12 @@ openly licensed sources. Both are also credited in the app itself (the
 - **URL:** https://opendata.bonn.de/sites/default/files/ABFUHRTERMINE2026OpenData.csv
 - **License:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
 
+Until the official 2027 file is published, the 2027 dates are provisional and
+come from bonnorange's public
+[address lookup](https://www.bonnorange.de/service/privatpersonen/abfuhrtermine/termine)
+(queried on 28 December 2026). The CC BY licence above is stated for the open
+data file, not for that lookup.
+
 When reusing this data, credit "bonnorange AöR / opendata.bonn.de" and
 indicate if changes were made (this project parses, filters to "Sperrmüll",
 and re-derives geometry and route polygons from it).

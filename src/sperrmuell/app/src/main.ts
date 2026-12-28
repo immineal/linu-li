@@ -1,7 +1,7 @@
 import "./style.css";
 import { ORTSTEIL_LAYERS, ROUTE_LAYERS, SperrmuellMap } from "./map.js";
 import { loadAppData } from "./dataLoader.js";
-import { compareIsoDates, formatDateLabel, pickDefaultDate, relativeDayLabel, todayIso } from "./dateUtils.js";
+import { compareIsoDates, formatDateLabel, isProvisionalDate, pickDefaultDate, relativeDayLabel, todayIso } from "./dateUtils.js";
 import { colorForDate } from "./colors.js";
 import { renderInfoPanel } from "./infoPanel.js";
 import { findSegments, parseAddressQuery, renderSearchResult } from "./search.js";
@@ -75,7 +75,8 @@ async function main(): Promise<void> {
     sperrmuellMap.setSegments(data.segmentsByDate.get(date) ?? [], color);
     sperrmuellMap.setRoute(data.routesByDate.get(date), color);
     dateLabel.textContent = formatDateLabel(date);
-    dateRelative.textContent = relativeDayLabel(date, today);
+    dateRelative.textContent =
+      relativeDayLabel(date, today) + (isProvisionalDate(date, data.index.provisional) ? " · vorläufig" : "");
     datePrev.disabled = dateIndex === 0;
     dateNext.disabled = dateIndex === availableDates.length - 1;
   }
@@ -129,6 +130,7 @@ async function main(): Promise<void> {
         sperrmuellMap.setHighlight(undefined);
         searchResult.innerHTML = "";
       },
+      data.index.provisional,
     );
 
     const withGeometry = matches.find((m) => m.geometry !== null);
