@@ -6,92 +6,96 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title data-de="Zehenspreizer nach Maß | Linus Linhof">Toe Spacer to Measure | Linus Linhof</title>
+    <title data-de="Zehenspreizer nach Maß | Linus Linhof">Toe spacers, custom size | Linus Linhof</title>
     <link rel="stylesheet" href="../../assets/css/style.css">
     <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
     <style>
-        .ts-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; align-items: start; }
-        .ts-view { position: sticky; top: calc(var(--header-height) + 1rem); }
+        .ts-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; }
+        .ts-side { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; }
+        .ts-view { display: flex; flex-direction: column; }
         @media (max-width: 768px) {
             .ts-grid { grid-template-columns: minmax(0, 1fr); }
-            .ts-view { position: static; }
         }
-        .ts-stage { position: relative; background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
-        .ts-stage canvas { display: block; width: 100%; height: 340px; cursor: grab; touch-action: pan-y; }
+        .ts-stage { position: relative; flex: 1; min-height: 340px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 1.25rem; }
+        .ts-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
         .ts-stage canvas:active { cursor: grabbing; }
         .ts-foot { position: absolute; left: 0.8rem; bottom: 0.6rem; margin: 0; font-size: 0.85rem; font-weight: 400; cursor: pointer; }
         .ts-foot[hidden] { display: none; }
         .ts-foot input { width: auto; margin: 0 0.3rem 0 0; vertical-align: middle; accent-color: var(--accent); }
-        .ts-credit { font-size: 0.8rem; color: var(--ink-secondary); margin: 0; }
-        .ts-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
-        .ts-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; }
-        .ts-gap { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 4.5rem; gap: 0.75rem; align-items: center; }
+        .ts-credit { position: absolute; right: 0.8rem; bottom: 0.6rem; margin: 0; font-size: 0.7rem; color: var(--ink-secondary); }
+        .ts-credit a { color: inherit; }
+        .ts-toes { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+        .ts-toes input::placeholder { color: var(--ink-secondary); opacity: 0.75; }
+        .ts-gap { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 5rem; gap: 0.75rem; align-items: center; margin-bottom: 0.5rem; }
         .ts-gap label { margin: 0; font-weight: 400; }
         .ts-gap input[type=number] { margin: 0; padding: 0.35rem 0.4rem; text-align: right; font-family: var(--font-heading); font-size: 0.95rem; }
         .ts-gap output { font-family: var(--font-heading); text-align: right; font-variant-numeric: tabular-nums; }
+        .ts-gap select { grid-column: 2 / -1; margin: 0; padding: 0.5rem 0.6rem; }
+        .ts-view .button-group { margin-top: 0.75rem; }
+        .ts-view .button-group .button:not(.ts-printables) { flex-grow: 1; padding-inline: 0.9rem; line-height: 1.3; }
+        /* Same button as on the rolling machine page */
+        /* Takes all spare room beside the download; if they wrap, each fills its row. */
+        .ts-printables { flex: 999 0 auto; white-space: nowrap; }
+        /* Printables' orange and logo (Simple Icons, CC0). Onest (OFL) is the closest free font to their lettering, cut down to this button's letters and with their square dot on the i. */
+        @font-face { font-family: 'Onest Printables'; font-weight: 900; font-display: swap; src: url('onest-black-subset.woff2') format('woff2'); }
+        .ts-printables { gap: 0.4rem; min-height: 2.8rem; padding: 0 0.75rem; background: #fa6831; color: #fff; font: 900 1.5rem/1 'Onest Printables', sans-serif; }
+        .ts-printables svg { width: 1.2em; height: 1.2em; fill: currentColor; }
+        .ts-back { font: 500 1.1rem/1 var(--font-heading); }
+        /* Both fonts sit a pixel high in their line; this puts the letters on the logo's centre. */
+        .ts-printables span { position: relative; top: 1px; }
+        .ts-printables:hover { background: #e3551f; color: #fff; text-decoration: none; }
         .ts-levels { margin: 0 0 1rem; gap: 0.5rem; }
+        .ts-levels .button { flex: 1; }
         @media (max-width: 768px) {
             /* The site stacks button groups on phones; these three belong side by side. */
             .button-group.ts-levels { flex-direction: row; flex-wrap: nowrap; }
             .button-group.ts-levels .button { flex: 1; width: auto; padding: 0.6rem 0.4rem; }
-            .ts-gap { grid-template-columns: 7.2rem minmax(0, 1fr) 4rem; }
+            .ts-gap { grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem; }
+            .ts-foot { bottom: 1.7rem; }
+            .ts-credit { left: 0.8rem; right: auto; bottom: 0.5rem; font-size: 0.6rem; white-space: nowrap; }
         }
         .button.ts-on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-        .ts-note { font-size: 0.9rem; color: var(--ink-secondary); margin-bottom: 1.25rem; }
-        .ts-block { margin-bottom: 2rem; }
-        .ts-block h2 { font-size: 1.25rem; margin-bottom: 0.75rem; }
-        details { margin-bottom: 1.25rem; }
-        summary { cursor: pointer; font-family: var(--font-heading); font-size: 0.9rem; margin-bottom: 0.75rem; }
-        :is(input, summary, button, canvas):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-        .ts-error { color: var(--accent); font-size: 0.9rem; min-height: 1.5em; margin: 0.75rem 0 0; }
+        .ts-note { font-size: 0.9rem; color: var(--ink-secondary); margin-bottom: 1rem; }
+        .ts-side h2 { font-size: 1.25rem; margin-bottom: 0.75rem; }
+        :is(input, button, canvas, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .ts-error { color: var(--accent); font-size: 0.9rem; margin: 0.75rem 0 0; }
+        .ts-error:empty { display: none; }
     </style>
 </head>
 <body>
     <main>
         <div class="container">
             <div class="tool-header">
-                <h1 data-de="Zehenspreizer nach Maß">Toe Spacer to Measure</h1>
-                <p data-de="Zwei Maße eingeben, Datei herunterladen, in PETG drucken.">Enter two measurements, download the file, print it in PETG.</p>
+                <h1 data-de="Zehenspreizer nach Maß">Toe spacers, custom size</h1>
+                <p data-de="Zehenspreizer aus einem Stück, direkt aus PETG gedruckt">One-piece toe spacers for direct PETG printing</p>
             </div>
 
             <div class="card ts-grid">
-                <div>
-                    <div class="ts-block">
+                <div class="ts-side">
+                    <div>
                         <h2 data-de="Dein Fuß">Your foot</h2>
-                        <p class="ts-note" data-de="Stell dich auf ein Blatt Papier. Markiere Ferse und längsten Zeh, dann die breiteste Stelle des Vorfußes links und rechts. Miss die Abstände.">Stand on a sheet of paper. Mark your heel and longest toe, then both sides of the widest part of your forefoot. Measure between the marks.</p>
+                        <p class="ts-note" data-de="Breite deines Vorfußes an der breitesten Stelle und Fußlänge, im Stehen auf ebenem Boden">Width of your forefoot at the widest point, and foot length, standing on flat ground</p>
                         <div class="ts-gap"><label for="width" data-de="Vorfußbreite">Forefoot width</label><input type="range" id="widthSlide" min="70" max="130" step="0.5" aria-label="Forefoot width" data-de-attr="aria-label:Vorfußbreite"><input type="number" id="width" inputmode="decimal" step="any"></div>
                         <div class="ts-gap"><label for="length" data-de="Fußlänge">Foot length</label><input type="range" id="lengthSlide" min="200" max="330" step="1" aria-label="Foot length" data-de-attr="aria-label:Fußlänge"><input type="number" id="length" inputmode="decimal" step="any"></div>
-                        <div class="ts-row" style="margin-top: 1rem">
-                            <div>
-                                <label for="unit" data-de="Einheit">Unit</label>
-                                <select id="unit" data-save>
-                                    <option value="mm">mm</option>
-                                    <option value="cm">cm</option>
-                                    <option value="in" data-de="Zoll">inches</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label for="size" data-de="Oder Größe wählen">Or pick a size</label>
-                                <select id="size"></select>
-                            </div>
-                        </div>
-                        <details>
-                            <summary data-de="Schmale oder breite Zehen? (optional)">Narrow or wide toes? (optional)</summary>
-                            <p class="ts-note" data-de="Miss die breiteste Stelle dieser Zehen. Leere Felder werden aus der Vorfußbreite geschätzt.">Measure these toes at their widest. Anything left blank is estimated from your forefoot width.</p>
-                            <div class="ts-three">
-                                <div><label for="toe2" data-de="2. Zeh">2nd toe</label><input type="number" id="toe2" inputmode="decimal" step="any"></div>
-                                <div><label for="toe3" data-de="3. Zeh">3rd toe</label><input type="number" id="toe3" inputmode="decimal" step="any"></div>
-                                <div><label for="toe4" data-de="4. Zeh">4th toe</label><input type="number" id="toe4" inputmode="decimal" step="any"></div>
-                            </div>
-                        </details>
+                        <div class="ts-gap"><label for="size" data-de="Oder wählen">Or pick one</label><select id="size"></select></div>
+                        <div class="ts-gap"><label for="unit" data-de="Einheit">Unit</label><select id="unit" data-save>
+                            <option value="mm">mm</option>
+                            <option value="cm">cm</option>
+                            <option value="in" data-de="Zoll">inches</option>
+                        </select></div>
+                        <div class="ts-gap"><label for="toe2" data-de="Zehenbreite 2–4">Width, toes 2–4</label><div class="ts-toes">
+                            <input type="number" id="toe2" inputmode="decimal" step="any" aria-label="Width of the 2nd toe (optional)" data-de-attr="aria-label:Breite des 2. Zehs (optional)">
+                            <input type="number" id="toe3" inputmode="decimal" step="any" aria-label="Width of the 3rd toe (optional)" data-de-attr="aria-label:Breite des 3. Zehs (optional)">
+                            <input type="number" id="toe4" inputmode="decimal" step="any" aria-label="Width of the 4th toe (optional)" data-de-attr="aria-label:Breite des 4. Zehs (optional)">
+                        </div></div>
                     </div>
 
-                    <div class="ts-block">
-                        <h2 data-de="Abstand zwischen den Zehen">Space between your toes</h2>
+                    <div>
+                        <h2 data-de="Abstand zwischen den Zehen">Gaps between your toes</h2>
                         <div class="button-group ts-levels" id="levels">
                             <button type="button" class="button sm outline" data-level="gentle" data-de="Sanft">Gentle</button>
                             <button type="button" class="button sm outline" data-level="strong" data-de="Stark">Strong</button>
-                            <button type="button" class="button sm outline" data-level="extra" data-de="Extra stark">Extra strong</button>
+                            <button type="button" class="button sm outline" data-level="extra" data-de="Extra">Extra</button>
                         </div>
                         <div class="ts-gap"><label for="gap0" data-de="Großer / 2. Zeh">Big / 2nd toe</label><input type="range" id="gap0" min="2" max="25" step="0.5"><output for="gap0"></output></div>
                         <div class="ts-gap"><label for="gap1" data-de="2. / 3. Zeh">2nd / 3rd toe</label><input type="range" id="gap1" min="2" max="25" step="0.5"><output for="gap1"></output></div>
@@ -104,19 +108,18 @@
                     <div class="ts-stage">
                         <canvas id="view" tabindex="0" role="img" aria-label="3D preview of the right piece on a foot. Drag or use the arrow keys to turn it." data-de-attr="aria-label:3D-Vorschau des rechten Teils an einem Fuß. Zum Drehen ziehen oder Pfeiltasten benutzen."></canvas>
                         <label class="ts-foot" id="footSwitch" hidden><input type="checkbox" id="showFoot" checked> <span data-de="Fuß zeigen">Show foot</span></label>
+                        <p class="ts-credit"><span data-de="Fuß:">Foot:</span> <a href="https://doi.org/10.5281/zenodo.13303119">Foot-statistical-shape-models</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <span data-de="verändert">changed</span></p>
                     </div>
-                    <div class="button-group" style="align-items: center">
-                        <select id="feet" data-save style="width: auto; margin: 0" aria-label="Which foot" data-de-attr="aria-label:Welcher Fuß">
-                            <option value="both" data-de="Beide Füße">Both feet</option>
-                            <option value="right" data-de="Nur rechts">Right only</option>
-                            <option value="left" data-de="Nur links">Left only</option>
-                        </select>
+                    <div class="ts-gap"><label for="feet" data-de="Füße">Feet</label><select id="feet" data-save>
+                        <option value="both" data-de="Beide">Both</option>
+                        <option value="right" data-de="Nur rechts">Right only</option>
+                        <option value="left" data-de="Nur links">Left only</option>
+                    </select></div>
+                    <div class="button-group">
                         <button type="button" class="button" id="download" data-de="STL herunterladen">Download STL</button>
+                        <a class="button ts-printables" href="https://www.printables.com/model/1990227"><span class="ts-back" data-de="zurück zu">back to</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.678 4.8 12 9.6v9.6l8.322-4.8V4.8L12 0ZM12 19.2l-8.322-4.8V24Z"/></svg><span>Printables</span></a>
                     </div>
                     <p class="ts-error" id="message" role="status"></p>
-                    <p class="ts-note" data-de="Drucken: PETG, 0,2 mm Schichten, 3 Wände, 15 % Füllung, ohne Stützen, flach wie geladen.">Printing: PETG, 0.2 mm layers, 3 walls, 15% infill, no supports, flat as it loads.</p>
-                    <p class="ts-note" data-de="Für gesunde Füße von Erwachsenen. Fang mit kurzen Zeiten an, lauf nicht damit und nimm sie ab, wenn etwas schmerzt oder taub wird. Bei Diabetes, schlechter Durchblutung oder tauben Füßen vorher ärztlich fragen.">For healthy adult feet. Start with short sessions, don't walk in them, and take them off if anything hurts or goes numb. If you have diabetes, poor circulation or numb feet, ask a doctor first.</p>
-                    <p class="ts-credit"><span data-de="Fußform nach dem Mittelwert aus">Foot shape based on the mean of</span> <a href="https://doi.org/10.5281/zenodo.13303119">Foot-statistical-shape-models</a> (2024), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <span data-de="verändert.">changed.</span></p>
                 </div>
             </div>
         </div>
@@ -174,12 +177,16 @@
         function refresh() {
             for (const g of gapInputs) g.parentElement.querySelector('output').textContent =
                 number.format(+g.value) + ' mm';
+            // A toe left blank is taken as this share of the forefoot, see layout() in spacer.js.
+            const unit = $('unit').value;
+            for (const k of ['toe2', 'toe3', 'toe4']) $(k).placeholder =
+                okay('width') ? +(0.175 * mm.width / MM[unit]).toFixed(unit === 'mm' ? 1 : 2) : '';
             const wrong = Object.keys(LIMITS).filter((k) => !okay(k));
             for (const k of Object.keys(LIMITS)) $(k).setAttribute('aria-invalid', wrong.includes(k));
             $('download').disabled = wrong.length > 0 || saving !== null;
             $('message').textContent = wrong.length
-                ? t('That measurement does not look like an adult foot. Is the unit right?',
-                    'Dieses Maß passt nicht zu einem Erwachsenenfuß. Stimmt die Einheit?')
+                ? t('That doesn\'t look like an adult foot, is the unit right?',
+                    'Das sieht nicht nach einem Erwachsenenfuß aus, stimmt die Einheit?')
                 : '';
             if (wrong.length) return;
             // The picture follows at once by stretching the last exact shape; the
@@ -205,8 +212,8 @@
             saving = null;
             refresh();
             if (data.error) {
-                $('message').textContent = t('This shape could not be built. Change a value slightly and try again.',
-                    'Diese Form ließ sich nicht erzeugen. Ändere einen Wert leicht und versuch es noch einmal.');
+                $('message').textContent = t('That didn\'t work, change a value slightly and try again',
+                    'Das hat nicht geklappt, ändere einen Wert leicht und versuch es nochmal');
                 return;
             }
             const a = document.createElement('a');
@@ -216,7 +223,7 @@
             setTimeout(() => URL.revokeObjectURL(a.href), 10000);
         };
         worker.onerror = () => {
-            $('message').textContent = t('Your browser is too old for this page.', 'Dein Browser ist zu alt für diese Seite.');
+            $('message').textContent = t('Your browser is too old for this', 'Dein Browser ist zu alt dafür');
         };
 
         /* ---- events ---- */
@@ -234,7 +241,7 @@
             if (key === 'width') applyLevel();
             refresh();
         });
-        $('unit').addEventListener('change', () => Object.keys(LIMITS).forEach(show));
+        $('unit').addEventListener('change', () => { Object.keys(LIMITS).forEach(show); refresh(); });
         $('size').addEventListener('change', () => {
             const s = SIZES[$('size').value];
             if (!s) return;
