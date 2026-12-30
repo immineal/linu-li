@@ -33,7 +33,7 @@
         #download, #fitTest { display: inline-grid; place-items: center; }
         :is(#download, #fitTest) span { grid-area: 1 / 1; }
         #fitTest:hover { text-decoration: none; }
-        :is(#download, #fitTest).busy { opacity: 0.85; pointer-events: none; }
+        :is(#download, #fitTest).busy { opacity: 0.85; }
         :is(#download, #fitTest):not(.busy) span:last-child, :is(#download, #fitTest).busy span:first-child { visibility: hidden; }
         /* Both reach the right edge of their column. */
         .rm-printables, #fitTest { flex: 999 0 auto; white-space: nowrap; }
@@ -140,6 +140,14 @@
             const limit = setTimeout(end, 5000);
             window.addEventListener('blur', end);
         });
+        /** Says Downloading… on a button. Call what comes back once the browser has the file. A newer download keeps the label. */
+        const runs = {};
+        const announce = (id) => {
+            const run = runs[id] = (runs[id] || 0) + 1;
+            $(id).classList.add('busy');
+            return async () => { await shown(); if (runs[id] === run) $(id).classList.remove('busy'); };
+        };
+        let handed = null;
         worker.onmessage = async ({ data }) => {
             if (data.job === 'preview') {
                 busy = false;
@@ -167,10 +175,9 @@
                 a.download = `rolling-machine_${job.filter}x${job.paper}.zip`;
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-                await shown();
-            } catch { failed(); }
+                handed();
+            } catch { failed(); $('download').classList.remove('busy'); }
             saving = null;
-            $('download').classList.remove('busy');
             buttons();
         };
         worker.onerror = () => say('Your browser is too old for this page.', 'Dein Browser ist zu alt für diese Seite.');
@@ -188,15 +195,11 @@
         });
         $('download').addEventListener('click', () => {
             saving = { ...mm }; buttons(); say(); view.crank();
-            $('download').classList.add('busy');
+            handed = announce('download');
             worker.postMessage({ job: 'save', ...mm, fit: $('fit').value });
         });
 
-        $('fitTest').addEventListener('click', async () => {
-            $('fitTest').classList.add('busy');
-            await shown();
-            $('fitTest').classList.remove('busy');
-        });
+        $('fitTest').addEventListener('click', () => { announce('fitTest')(); });
 
         keys.forEach(show); refresh();
         worker.postMessage({ job: 'start' });

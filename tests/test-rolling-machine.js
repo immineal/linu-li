@@ -85,6 +85,8 @@ function check(name, stl, size, pieces = 1) {
             await new Promise((r) => setTimeout(r, 1500));
             const label = () => page.$eval('#' + button, (b) => b.innerText.trim());
             if (await label() !== 'Downloading…') fail(`#${button} stops saying Downloading… before the file shows`);
+            const free = await page.$eval('#' + button, (b) => !b.disabled && getComputedStyle(b).pointerEvents !== 'none');
+            if (!free) fail(`#${button} takes no second download while it says Downloading…`);
             await page.evaluate(() => window.dispatchEvent(new Event('blur')));
             await new Promise((r) => setTimeout(r, 100));
             if (await label() === 'Downloading…') fail(`#${button} still says Downloading… once the file shows`);
@@ -120,6 +122,13 @@ function check(name, stl, size, pieces = 1) {
         const test = await download('fitTest');
         await dialog('fitTest');
         check(test.name, test.data, null, 2);
+
+        // A second download during the first one's label keeps the label for itself.
+        await page.click('#fitTest');
+        await new Promise((r) => setTimeout(r, 2500));
+        await page.click('#fitTest');
+        await new Promise((r) => setTimeout(r, 3500));
+        if (await page.$eval('#fitTest', (b) => b.innerText.trim()) !== 'Downloading…') fail('the first download takes the label from the second');
 
         await set('size', '5.3 × 70');
         if (await get('filter') !== '5.3' || await get('paper') !== '70') fail('picking a size does not set it');
