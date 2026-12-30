@@ -63,3 +63,4 @@ Reset on the PDF extractor now actually stops the run instead of letting it fini
 The Bonn Sperrmüll map now shows the date and its arrows right away, without waiting for the background map.
 -
 -
+-
