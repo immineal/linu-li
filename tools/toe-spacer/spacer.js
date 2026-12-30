@@ -11,10 +11,12 @@ const WEB_Y = [0, 0.0151, -0.0103, -0.0599]; // web position relative to web 1, 
 // Gap widths in mm for a 105 mm wide forefoot, big toe to little toe. No study gives a tested dose, so one rule
 // for every toe: a third, two thirds or all of the way from relaxed toes to those of people who go barefoot
 // (their footprints, averaged with CT scans in which each toe is lined up with its own foot bone).
+// Little toe: both of those overstate its gap, so its end point is the middle between them (10.5) and the gap
+// at its normal angle, 10 degrees inwards (4.5).
 export const LEVELS = {
-  gentle: [5, 3, 3, 3.5],
-  strong: [8.5, 3, 4.5, 7],
-  extra: [12.5, 3, 7, 10.5],
+  gentle: [5, 3, 3, 3],
+  strong: [8.5, 3, 4.5, 5],
+  extra: [12.5, 3, 7, 7.5],
 };
 
 // Six sizes by forefoot width, 5.5 mm apart. XL was tested on a foot, with gaps of 8/5/5/7.
