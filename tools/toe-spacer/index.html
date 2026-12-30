@@ -32,6 +32,11 @@
         .ts-gap output { font-family: var(--font-heading); text-align: right; font-variant-numeric: tabular-nums; }
         .ts-gap select { grid-column: 2 / -1; margin: 0; padding: 0.5rem 0.6rem; }
         .ts-view .button-group { margin-top: 0.75rem; }
+        /* Both labels share one cell, so the button keeps its width. */
+        #download { display: inline-grid; place-items: center; }
+        #download span { grid-area: 1 / 1; }
+        #download.busy { opacity: 0.85; pointer-events: none; }
+        #download:not(.busy) span:last-child, #download.busy span:first-child { visibility: hidden; }
         .ts-view .button-group .button:not(.ts-printables) { flex-grow: 1; padding-inline: 0.9rem; line-height: 1.3; }
         /* Same button as on the rolling machine page */
         /* Takes all spare room beside the download; if they wrap, each fills its row. */
@@ -116,7 +121,7 @@
                         <option value="left" data-de="Nur links">Left only</option>
                     </select></div>
                     <div class="button-group">
-                        <button type="button" class="button" id="download" data-de="STL herunterladen">Download STL</button>
+                        <button type="button" class="button" id="download"><span data-de="STL herunterladen">Download STL</span><span data-de="Wird geladen…">Downloading…</span></button>
                         <a class="button ts-printables" href="https://www.printables.com/model/1990227"><span class="ts-back" data-de="zurück zu">back to</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.678 4.8 12 9.6v9.6l8.322-4.8V4.8L12 0ZM12 19.2l-8.322-4.8V24Z"/></svg><span>Printables</span></a>
                     </div>
                     <p class="ts-error" id="message" role="status"></p>
@@ -208,10 +213,11 @@
                 if (queued) { queued = false; build(); }
                 return;
             }
-            const name = saving;
+            const name = saving, done = () => $('download').classList.remove('busy');
             saving = null;
             refresh();
             if (data.error) {
+                done();
                 $('message').textContent = t('That didn\'t work, change a value slightly and try again',
                     'Das hat nicht geklappt, ändere einen Wert leicht und versuch es nochmal');
                 return;
@@ -220,9 +226,11 @@
             a.href = URL.createObjectURL(new Blob([data.stl], { type: 'model/stl' }));
             a.download = name;
             a.click();
+            setTimeout(done, 800); // the browser's own download message takes a moment to show
             setTimeout(() => URL.revokeObjectURL(a.href), 10000);
         };
         worker.onerror = () => {
+            $('download').classList.remove('busy');
             $('message').textContent = t('Your browser is too old for this', 'Dein Browser ist zu alt dafür');
         };
 
@@ -256,9 +264,9 @@
         for (const g of gapInputs) g.addEventListener('input', () => { level = null; applyLevel(); refresh(); });
         $('download').addEventListener('click', () => {
             const p = params(), feet = $('feet').value;
+            $('download').classList.add('busy');
             saving = `toe-spacer_${Math.round(p.footLength)}x${Math.round(p.footWidth)}_${p.gaps.join('-')}_${feet}.stl`;
             refresh();
-            $('message').textContent = t('Building the file…', 'Datei wird erzeugt …');
             worker.postMessage({ id: 'save', job: 'save', params: p, feet });
         });
 
