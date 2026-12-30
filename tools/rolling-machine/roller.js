@@ -1,7 +1,7 @@
 // The parts of the rolling machine that depend on the paper and the filter:
 // body, gear cap, barrels and paper tool. A port of the CAD model (build123d),
-// checked against it. The gears, the idler, the crank and the fit test are the
-// same for every size and come from parts.bin.
+// checked against it. The gears, the idler and the crank are the same for
+// every size and come from parts.bin.
 //
 // Y/Z origin of the mechanism is the back roller's axis, AXIS_Z above the bed.
 // X runs along the paper with 0 in the middle; the crank is at -X. All mm.

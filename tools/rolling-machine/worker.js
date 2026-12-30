@@ -45,15 +45,6 @@ self.onmessage = async ({ data: { job, paper, filter, fit } }) => {
     try {
         const kit = await ready, { build, fixed } = kit, stl = (name) => toSTL(fixed[name].pos, fixed[name].tri);
         if (job === 'start') { self.postMessage({ job, parts: driven(kit) }); return; }
-        if (job === 'fit') {
-            // pin and holes side by side in one file
-            const a = fixed.fit_test, b = fixed.fit_pin, n = a.pos.length / 3;
-            const pos = new Float32Array(a.pos.length + b.pos.length), tri = new Uint32Array(a.tri.length + b.tri.length);
-            pos.set(a.pos); pos.set(b.pos.map((v, i) => (i % 3 ? v : v + 32)), a.pos.length);
-            tri.set(a.tri); tri.set(b.tri.map((v) => v + n), a.tri.length);
-            self.postMessage({ job, files: { 'fit-test.stl': toSTL(pos, tri) } });
-            return;
-        }
         const s = spec(paper, filter), size = `${filter}x${paper}`;
         const out = build.using(() => {
             const m = build.machine(s);

@@ -6,28 +6,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title data-de="Zigarettenroller nach Maß | Linus Linhof">Rolling Machine to Measure | Linus Linhof</title>
+    <title data-de="Zigarettenroller nach Maß | Linus Linhof">Rolling machine, custom size | Linus Linhof</title>
     <link rel="stylesheet" href="../../assets/css/style.css">
     <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
     <script src="../../assets/vendor/jszip.min.js" defer></script>
     <script src="../../assets/vendor/jspdf.umd.min.js" defer></script>
     <style>
-        .rm-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; align-items: start; }
+        .rm-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; }
+        .rm-side { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; }
         @media (max-width: 768px) { .rm-grid { grid-template-columns: minmax(0, 1fr); } }
-        .rm-stage { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 1.25rem; }
-        .rm-stage canvas { display: block; width: 100%; height: 340px; cursor: grab; touch-action: pan-y; }
+        .rm-main { display: flex; flex-direction: column; }
+        .rm-stage { position: relative; flex: 1; min-height: 340px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 1.25rem; }
+        .rm-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
         .rm-stage canvas:active { cursor: grabbing; }
         .rm-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 5rem; gap: 0.75rem; align-items: center; margin-bottom: 0.5rem; }
         .rm-row label { margin: 0; font-weight: 400; }
         .rm-row input[type=number] { margin: 0; padding: 0.35rem 0.4rem; text-align: right; font-family: var(--font-heading); font-size: 0.95rem; }
         .rm-row select { grid-column: 2 / -1; margin: 0; padding: 0.5rem 0.6rem; }
         @media (max-width: 768px) { .rm-row { grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem; } }
-        .rm-block { margin-bottom: 2rem; }
-        .rm-block h2 { font-size: 1.25rem; margin-bottom: 0.75rem; }
+        .rm-side h2 { font-size: 1.25rem; margin-bottom: 0.75rem; }
         .rm-note { font-size: 0.9rem; color: var(--ink-secondary); margin-bottom: 1rem; }
         .rm-error { color: var(--accent); font-size: 0.9rem; margin: 0.75rem 0 0; }
+        .rm-grid .button-group { margin-top: 0; }
+        .rm-grid .button-group .button:not(.rm-printables) { flex-grow: 1; padding-inline: 0.9rem; line-height: 1.3; }
+        /* Both reach the right edge of their column. */
+        .rm-printables, #fitTest { flex: 999 0 auto; white-space: nowrap; }
+        /* Printables' orange and logo (Simple Icons, CC0). Onest (OFL) is the closest free font to their lettering, cut down to this button's letters and with their square dot on the i. */
+        @font-face { font-family: 'Onest Printables'; font-weight: 900; font-display: swap; src: url('onest-black-subset.woff2') format('woff2'); }
+        .rm-printables { gap: 0.4rem; min-height: 2.8rem; padding: 0 0.75rem; background: #fa6831; color: #fff; font: 900 1.5rem/1 'Onest Printables', sans-serif; }
+        .rm-printables svg { width: 1.2em; height: 1.2em; fill: currentColor; }
+        .rm-back { font: 500 1.1rem/1 var(--font-heading); }
+        .rm-printables span { position: relative; top: 1px; }
+        .rm-printables:hover { background: #e3551f; color: #fff; text-decoration: none; }
         .rm-error:empty { display: none; }
-        .rm-after { margin-top: 1.25rem; }
         :is(input, button, canvas, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     </style>
 </head>
@@ -35,42 +46,43 @@
     <main>
         <div class="container">
             <div class="tool-header">
-                <h1 data-de="Zigarettenroller nach Maß">Rolling Machine to Measure</h1>
-                <p data-de="Maße einstellen, Dateien herunterladen, in PETG drucken.">Set your size, download the files, print them in PETG.</p>
+                <h1 data-de="Zigarettenroller nach Maß">Rolling machine, custom size</h1>
+                <p data-de="Ein einfaches Gerät, um gleichmäßige Zigaretten zu drehen">A simple device that aids in rolling even cigarettes</p>
             </div>
 
             <div class="card rm-grid">
-                <div>
-                    <div class="rm-block">
-                        <h2 data-de="Größe">Size</h2>
+                <div class="rm-side">
+                    <div>
+                        <h2 data-de="Maschine">Machine</h2>
                         <div class="rm-row"><label for="filter" data-de="Filter, Ø mm">Filter, ø mm</label><input type="range" id="filterSlide" min="5" max="9" step="0.1" aria-label="Filter diameter" data-de-attr="aria-label:Filterdurchmesser"><input type="number" id="filter" inputmode="decimal" min="5" max="9" step="any"></div>
                         <div class="rm-row"><label for="paper" data-de="Papier, mm">Paper, mm</label><input type="range" id="paperSlide" min="60" max="110" step="0.5" aria-label="Paper length" data-de-attr="aria-label:Papierlänge"><input type="number" id="paper" inputmode="decimal" min="60" max="110" step="any"></div>
                         <div class="rm-row"><label for="size" data-de="Oder wählen">Or pick one</label><select id="size">
                             <option value="">–</option>
                             <option>5.3 × 70</option><option>6 × 70</option><option>6 × 78</option><option>6 × 108</option><option>8 × 70</option>
                         </select></div>
+                        <div class="rm-row"><label for="fit" data-de="Passung">Fit</label><select id="fit" data-save>
+                            <option value="tight" data-de="Eng">Tight</option>
+                            <option value="normal" data-de="Normal" selected>Normal</option>
+                            <option value="loose" data-de="Locker">Loose</option>
+                        </select></div>
                     </div>
 
-                    <div class="rm-block">
-                        <h2 data-de="Passung">Fit</h2>
-                        <p class="rm-note" data-de="Drucke zuerst den Passungstest. Der Stift soll fest sitzen, aber wieder herausgehen.">Print the fit test first. The pin should sit firmly but still come out.</p>
-                        <div class="rm-row"><label for="fit" data-de="Bestes Loch">Best hole</label><select id="fit" data-save>
-                            <option value="tight" data-de="1 Punkt, eng">1 dot, tight</option>
-                            <option value="normal" data-de="2 Punkte, normal" selected>2 dots, normal</option>
-                            <option value="loose" data-de="3 Punkte, locker">3 dots, loose</option>
-                        </select></div>
-                        <button type="button" class="button sm outline" id="fitTest" disabled data-de="Passungstest herunterladen">Download fit test</button>
+                    <div>
+                        <h2 data-de="Passungstest">Fit test</h2>
+                        <p class="rm-note" data-de="1 Punkt ist eng, 2 ist normal, 3 ist locker. Der Stift soll fest sitzen, aber wieder rausgehen">1 dot is tight, 2 is normal, 3 is loose. It should be firmly seated but still removable</p>
+                        <div class="button-group"><a class="button outline" id="fitTest" href="fit-test.stl" download data-de="Passungstest herunterladen">Download fit test</a></div>
                     </div>
                 </div>
 
-                <div>
+                <div class="rm-main">
                     <div class="rm-stage">
                         <canvas id="view" tabindex="0" role="img" aria-label="3D preview of the machine. Drag or use the arrow keys to turn it." data-de-attr="aria-label:3D-Vorschau der Maschine. Zum Drehen ziehen oder Pfeiltasten benutzen."></canvas>
                     </div>
-                    <button type="button" class="button" id="download" disabled data-de="Alle Teile herunterladen">Download all parts</button>
+                    <div class="button-group">
+                        <button type="button" class="button" id="download" disabled data-de="Teile herunterladen">Download parts</button>
+                        <a class="button rm-printables" href="https://www.printables.com/model/1989468"><span class="rm-back" data-de="zurück zu">back to</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.678 4.8 12 9.6v9.6l8.322-4.8V4.8L12 0ZM12 19.2l-8.322-4.8V24Z"/></svg><span>Printables</span></a>
+                    </div>
                     <p class="rm-error" id="message" role="status"></p>
-                    <p class="rm-note rm-after" data-de="PETG, 0,15 mm Schichten, 245 °C, Lüfter höchstens 30 %, ohne Stützen. Alles massiv außer dem Körper. Brim an Walzen und Zahnrädern. Die Walze (barrel) zweimal drucken, belt.pdf in 100 %.">PETG, 0.15 mm layers, 245 °C, fan at 30% or less, no supports. Everything solid except the body. Brim on the barrels and gears. Print the barrel twice and belt.pdf at 100%.</p>
-                    <p class="rm-note"><a href="https://www.printables.com/model/1989468" data-de="Zusammenbau und Drehen">Assembly and rolling</a></p>
                 </div>
             </div>
         </div>
@@ -93,10 +105,7 @@
         const worker = new Worker('./worker.js', { type: 'module' });
         let ready = false, busy = false, queued = false, saving = null, making = null, broken = false;
         const say = (en, de) => { $('message').textContent = en ? t(en, de) : ''; };
-        function buttons() {
-            $('download').disabled = !ready || !!saving || !keys.every(okay);
-            $('fitTest').disabled = !ready || !!saving;
-        }
+        function buttons() { $('download').disabled = !ready || !!saving || !keys.every(okay); }
         function refresh() {
             for (const k of keys) $(k).setAttribute('aria-invalid', !okay(k));
             buttons();
@@ -131,23 +140,19 @@
                 ready = true;
                 view.load(data.parts, null);
                 refresh();
+                view.crank();
                 return;
             }
             const job = saving;
             try {
                 if (data.error) throw new Error(data.error);
-                let name = 'fit-test.stl', blob;
-                if (data.job === 'fit') blob = new Blob([data.files[name]], { type: 'model/stl' });
-                else {
-                    name = `rolling-machine_${job.filter}x${job.paper}.zip`;
-                    const zip = new window.JSZip();
-                    for (const [n, d] of Object.entries(data.files)) zip.file(n, d);
-                    zip.file('belt.pdf', beltPDF(new window.jspdf.jsPDF(), spec(job.paper, job.filter)));
-                    blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-                }
+                const zip = new window.JSZip();
+                for (const [n, d] of Object.entries(data.files)) zip.file(n, d);
+                zip.file('belt.pdf', beltPDF(new window.jspdf.jsPDF(), spec(job.paper, job.filter)));
+                const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = name;
+                a.download = `rolling-machine_${job.filter}x${job.paper}.zip`;
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(a.href), 10000);
                 say();
@@ -168,13 +173,11 @@
             [mm.filter, mm.paper] = $('size').value.split(' × ').map(Number);
             keys.forEach(show); refresh();
         });
-        const save = (job) => {
-            saving = { ...mm }; buttons();
+        $('download').addEventListener('click', () => {
+            saving = { ...mm }; buttons(); view.crank();
             say('Building the files…', 'Dateien werden erzeugt …');
-            worker.postMessage({ job, ...mm, fit: $('fit').value });
-        };
-        $('download').addEventListener('click', () => save('save'));
-        $('fitTest').addEventListener('click', () => save('fit'));
+            worker.postMessage({ job: 'save', ...mm, fit: $('fit').value });
+        });
 
         keys.forEach(show); refresh();
         worker.postMessage({ job: 'start' });
