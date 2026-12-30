@@ -4,37 +4,48 @@
 // CC BY 4.0, changed. An average of 50 feet, nobody's own.
 import { layout } from './spacer.js';
 
-const REF = layout({ footLength: 270, footWidth: 105, gaps: [8, 5, 5, 7] });
+export const REF = layout({ footLength: 270, footWidth: 105, gaps: [8, 5, 5, 7] });
 const TOE_X = [-41.6, -10.9, 10, 29.9, 52.1];
 
 export async function loadFoot(url) {
     const res = await fetch(url);
     if (!res.ok) throw new Error('foot: ' + res.status);
     const buf = await res.arrayBuffer();
-    const [n, faces] = new Uint32Array(buf, 0, 2);
-    const pos = new Int16Array(buf, 8, 3 * n);
-    let o = 8 + 6 * n;
-    const weight = new Uint8Array(buf, o, 5 * n); o += 5 * n;
-    const nail = new Uint8Array(buf, o, n); o += n;
-    const open = new Uint8Array(buf, o, n); o += n;
-    const indices = new Uint32Array(new Uint16Array(buf, o + (o % 2), 3 * faces));
+    // n points make the shape. The picture on the skin is cut open along a seam, and a
+    // point on that seam needs a second copy: those follow after the first n.
+    const [n, all, faces, roomSize, ...grid] = new Uint32Array(buf, 0, 7);
+    const box = new Float32Array(buf, 28, 7);
+    let o = 56;
+    const take = (Type, count) => { const a = new Type(buf, o, count); o += a.byteLength; return a; };
+    const pos = take(Int16Array, 3 * n), twin = take(Uint16Array, all - n), uv = take(Uint16Array, 2 * all);
+    const corners = take(Uint16Array, 3 * faces);
+    const weight = take(Uint8Array, 5 * n), nail = take(Uint8Array, n), place = take(Uint8Array, n), glow = take(Uint8Array, 9 * n);
+    const cells = take(Uint8Array, 3 * grid[0] * grid[1] * grid[2]), room = take(Uint8Array, 3 * roomSize * roomSize);
+    const indices = new Uint32Array(corners), shared = indices.map((v) => (v < n ? v : twin[v - n]));
+    const withTwins = (a, width) => {
+        const r = new a.constructor(width * all);
+        r.set(a);
+        twin.forEach((v, i) => { for (let q = 0; q < width; q++) r[width * (n + i) + q] = a[width * v + q]; });
+        return r;
+    };
 
-    const colours = new Float32Array(4 * n);
+    // Plain colours for the moment before the picture of the skin has arrived.
+    const plain = new Uint8Array(4 * n);
     for (let v = 0; v < n; v++) {
         const toe = weight.subarray(5 * v, 5 * v + 5).reduce((a, b) => a + b, 0) / 255;
-        const ao = 0.25 + 0.75 * Math.min(1, open[v] / 255 * 1.35);
         const red = toe * Math.max(0, Math.min(1, (pos[3 * v + 1] / 100 - 5) / 35));
-        const skin = [0.87, 0.68 - 0.08 * red, 0.58 - 0.08 * red];
-        // Light between the toes has bounced off skin, so shade turns red before it turns dark.
-        const shade = [ao ** 0.55, ao ** 0.9, ao];
-        for (let q = 0; q < 3; q++) colours[4 * v + q] = skin[q] * shade[q];
-        colours[4 * v + 3] = nail[v] / 127.5 - 1;
+        plain.set([204, 164 - 20 * red, 146 - 16 * red, nail[v]], 4 * v);
     }
+    const colours = withTwins(plain, 4);
+    const baked = {
+        uv, place: withTwins(place, 1), glow: withTwins(glow, 9),
+        grid: { size: grid, origin: box.slice(0, 3), step: box.slice(3, 6), cells }, room: { size: roomSize, texels: room },
+    };
 
     const weights = Float32Array.from(weight, (w) => w / 255);
     const rest = Float32Array.from(pos, (v) => v / 100);
     // Reused on every call: this runs once per frame while a slider moves.
-    const positions = new Float32Array(3 * n), normals = new Float32Array(3 * n);
+    const positions = new Float32Array(3 * all), normals = new Float32Array(3 * all);
 
     /** The foot for these measurements, toes against the posts however far apart those are. */
     function shape(params) {
@@ -54,8 +65,8 @@ export async function loadFoot(url) {
             positions[o + 2] = z < base ? z : base + (z - base) * sz;
         }
         normals.fill(0);
-        for (let k = 0; k < indices.length; k += 3) {
-            const i = 3 * indices[k], j = 3 * indices[k + 1], m = 3 * indices[k + 2];
+        for (let k = 0; k < shared.length; k += 3) {
+            const i = 3 * shared[k], j = 3 * shared[k + 1], m = 3 * shared[k + 2];
             const px = positions[i], py = positions[i + 1], pz = positions[i + 2];
             const ux = positions[j] - px, uy = positions[j + 1] - py, uz = positions[j + 2] - pz;
             const vx = positions[m] - px, vy = positions[m + 1] - py, vz = positions[m + 2] - pz;
@@ -64,7 +75,11 @@ export async function loadFoot(url) {
             normals[j] += fx; normals[j + 1] += fy; normals[j + 2] += fz;
             normals[m] += fx; normals[m + 1] += fy; normals[m + 2] += fz;
         }
+        for (let t = 0, o = 3 * n; t < twin.length; t++, o += 3) {
+            const v = 3 * twin[t];
+            for (let q = 0; q < 3; q++) { positions[o + q] = positions[v + q]; normals[o + q] = normals[v + q]; }
+        }
         return { positions, normals, colours, indices };
     }
-    return { shape, colours, indices };
+    return { shape, colours, indices, baked };
 }
