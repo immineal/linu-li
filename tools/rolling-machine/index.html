@@ -29,11 +29,12 @@
         .rm-error { color: var(--accent); font-size: 0.9rem; margin: 0.75rem 0 0; }
         .rm-grid .button-group { margin-top: 0; }
         .rm-grid .button-group .button:not(.rm-printables) { flex-grow: 1; padding-inline: 0.9rem; line-height: 1.3; }
-        /* Both labels share one cell, so the button keeps its width. */
-        #download { display: inline-grid; place-items: center; }
-        #download span { grid-area: 1 / 1; }
-        #download.busy { opacity: 0.85; }
-        #download:not(.busy) span:last-child, #download.busy span:first-child { visibility: hidden; }
+        /* Both labels share one cell, so the buttons keep their width. */
+        #download, #fitTest { display: inline-grid; place-items: center; }
+        :is(#download, #fitTest) span { grid-area: 1 / 1; }
+        #fitTest:hover { text-decoration: none; }
+        :is(#download, #fitTest).busy { opacity: 0.85; pointer-events: none; }
+        :is(#download, #fitTest):not(.busy) span:last-child, :is(#download, #fitTest).busy span:first-child { visibility: hidden; }
         /* Both reach the right edge of their column. */
         .rm-printables, #fitTest { flex: 999 0 auto; white-space: nowrap; }
         /* Printables' orange and logo (Simple Icons, CC0). Onest (OFL) is the closest free font to their lettering, cut down to this button's letters and with their square dot on the i. */
@@ -75,7 +76,7 @@
                     <div>
                         <h2 data-de="Passungstest">Fit test</h2>
                         <p class="rm-note" data-de="1 Punkt ist eng, 2 ist normal, 3 ist locker. Der Stift soll fest sitzen, aber wieder rausgehen">1 dot is tight, 2 is normal, 3 is loose. It should be firmly seated but still removable</p>
-                        <div class="button-group"><a class="button outline" id="fitTest" href="fit-test.stl" download data-de="Passungstest herunterladen">Download fit test</a></div>
+                        <div class="button-group"><a class="button outline" id="fitTest" href="fit-test.stl" download><span data-de="Passungstest herunterladen">Download fit test</span><span data-de="Wird geladen…">Downloading…</span></a></div>
                     </div>
                 </div>
 
@@ -184,6 +185,12 @@
             saving = { ...mm }; buttons(); say(); view.crank();
             $('download').classList.add('busy');
             worker.postMessage({ job: 'save', ...mm, fit: $('fit').value });
+        });
+
+        // A plain file: the browser fetches it itself and never tells the page when it shows it.
+        $('fitTest').addEventListener('click', () => {
+            $('fitTest').classList.add('busy');
+            setTimeout(() => $('fitTest').classList.remove('busy'), 1500);
         });
 
         keys.forEach(show); refresh();
