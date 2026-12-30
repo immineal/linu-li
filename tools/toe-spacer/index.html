@@ -32,6 +32,11 @@
         .ts-gap output { font-family: var(--font-heading); text-align: right; font-variant-numeric: tabular-nums; }
         .ts-gap select { grid-column: 2 / -1; margin: 0; padding: 0.5rem 0.6rem; }
         .ts-view .button-group { margin-top: 0.75rem; }
+        /* Both labels share one cell, so the button keeps its width. */
+        #download { display: inline-grid; place-items: center; }
+        #download span { grid-area: 1 / 1; }
+        #download.busy { opacity: 0.85; }
+        #download:not(.busy) span:last-child, #download.busy span:first-child { visibility: hidden; }
         .ts-view .button-group .button:not(.ts-printables) { flex-grow: 1; padding-inline: 0.9rem; line-height: 1.3; }
         /* Same button as on the rolling machine page */
         /* Takes all spare room beside the download; if they wrap, each fills its row. */
@@ -106,7 +111,7 @@
 
                 <div class="ts-view">
                     <div class="ts-stage">
-                        <canvas id="view" tabindex="0" role="img" aria-label="3D preview of the right piece on a foot. Drag or use the arrow keys to turn it." data-de-attr="aria-label:3D-Vorschau des rechten Teils an einem Fuß. Zum Drehen ziehen oder Pfeiltasten benutzen."></canvas>
+                        <canvas id="view" tabindex="0" role="img" aria-label="3D preview of the right piece on a foot. Drag or use the arrow keys to turn it, plus, minus and 0 to zoom." data-de-attr="aria-label:3D-Vorschau des rechten Teils an einem Fuß. Zum Drehen ziehen oder Pfeiltasten benutzen, zum Zoomen Plus, Minus und 0."></canvas>
                         <label class="ts-foot" id="footSwitch" hidden><input type="checkbox" id="showFoot" checked> <span data-de="Fuß zeigen">Show foot</span></label>
                         <p class="ts-credit"><span data-de="Fuß:">Foot:</span> <a href="https://doi.org/10.5281/zenodo.13303119">Foot-statistical-shape-models</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <span data-de="verändert">changed</span></p>
                     </div>
@@ -116,7 +121,7 @@
                         <option value="left" data-de="Nur links">Left only</option>
                     </select></div>
                     <div class="button-group">
-                        <button type="button" class="button" id="download" data-de="STL herunterladen">Download STL</button>
+                        <button type="button" class="button" id="download"><span data-de="STL herunterladen">Download STL</span><span data-de="Wird geladen…">Downloading…</span></button>
                         <a class="button ts-printables" href="https://www.printables.com/model/1990227"><span class="ts-back" data-de="zurück zu">back to</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.678 4.8 12 9.6v9.6l8.322-4.8V4.8L12 0ZM12 19.2l-8.322-4.8V24Z"/></svg><span>Printables</span></a>
                     </div>
                     <p class="ts-error" id="message" role="status"></p>
@@ -130,6 +135,7 @@
     <script type="module">
         import { SIZES, gapsFor, layout } from './spacer.js';
         import { loadFoot } from './foot.js';
+        import { createView } from './view.js';
 
         const $ = (id) => document.getElementById(id);
         const t = window.LL_I18N.t;
@@ -207,10 +213,11 @@
                 if (queued) { queued = false; build(); }
                 return;
             }
-            const name = saving;
+            const name = saving, done = () => { if (!saving) $('download').classList.remove('busy'); };
             saving = null;
             refresh();
             if (data.error) {
+                done();
                 $('message').textContent = t('That didn\'t work, change a value slightly and try again',
                     'Das hat nicht geklappt, ändere einen Wert leicht und versuch es nochmal');
                 return;
@@ -219,9 +226,14 @@
             a.href = URL.createObjectURL(new Blob([data.stl], { type: 'model/stl' }));
             a.download = name;
             a.click();
+            // The page can't see the browser's save window, only that it takes the focus. Without one: 5 s.
+            const limit = setTimeout(() => shown(), 5000);
+            const shown = () => { clearTimeout(limit); window.removeEventListener('blur', shown); done(); };
+            window.addEventListener('blur', shown);
             setTimeout(() => URL.revokeObjectURL(a.href), 10000);
         };
         worker.onerror = () => {
+            $('download').classList.remove('busy');
             $('message').textContent = t('Your browser is too old for this', 'Dein Browser ist zu alt dafür');
         };
 
@@ -255,135 +267,26 @@
         for (const g of gapInputs) g.addEventListener('input', () => { level = null; applyLevel(); refresh(); });
         $('download').addEventListener('click', () => {
             const p = params(), feet = $('feet').value;
+            $('download').classList.add('busy');
             saving = `toe-spacer_${Math.round(p.footLength)}x${Math.round(p.footWidth)}_${p.gaps.join('-')}_${feet}.stl`;
             refresh();
-            $('message').textContent = t('Building the file…', 'Datei wird erzeugt …');
             worker.postMessage({ id: 'save', job: 'save', params: p, feet });
         });
 
-        /* ---- a small WebGL view, so the page needs no 3D library ---- */
-        const view = (() => {
-            const canvas = $('view');
-            const gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
-            if (!gl) return { load() {}, pose() {}, setFoot() {}, showFoot() {} };
-            const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-            const prog = gl.createProgram();
-            gl.attachShader(prog, shader(gl.VERTEX_SHADER, `#version 300 es
-                layout(location = 0) in vec3 p; layout(location = 1) in vec3 n; layout(location = 2) in vec4 k;
-                uniform mat3 r; uniform vec3 c; uniform vec2 s; centroid out vec3 v; out vec4 col;
-                uniform float from[8], to[8]; uniform vec2 grow; uniform bool warp;
-                void main() {
-                    vec3 e = p, f = n;
-                    if (warp) {
-                        // Between the edges of the posts everything moves in straight proportion.
-                        int i = 0; while (i < 6 && p.x > from[i + 1]) i++;
-                        float m = (to[i + 1] - to[i]) / (from[i + 1] - from[i]);
-                        if (p.x < from[0]) { e.x = p.x - from[0] + to[0]; }
-                        else if (p.x > from[7]) { e.x = p.x - from[7] + to[7]; }
-                        else { e.x = to[i] + (p.x - from[i]) * m; f.x /= m; }
-                        e.y = 2.0 + (p.y - 2.0) * grow.x;
-                        if (p.z > BASE) e.z = BASE + (p.z - BASE) * grow.y;
-                    }
-                    vec3 q = r * (e - c); v = r * f; col = k; gl_Position = vec4(q.xy * s, -q.z * 0.002, 1.0); }`.replaceAll('BASE', '5.7')));
-            gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `#version 300 es
-                precision highp float; centroid in vec3 v; in vec4 col; uniform float gloss; out vec4 o;
-                void main() {
-                    vec3 n = normalize(v), l = normalize(vec3(-0.45, 0.65, 0.75));
-                    float d = 0.5 + 0.5 * dot(n, l), h = pow(max(dot(n, normalize(l + vec3(0, 0, 1))), 0.0), 40.0);
-                    // col.a is 0 on the edge of a nail, so the outline stays sharp between vertices.
-                    float w = max(fwidth(col.a), 0.02), nail = smoothstep(-w, w, col.a);
-                    vec3 c = col.rgb * mix(vec3(1.0), vec3(1.05, 1.13, 1.16), nail);
-                    o = vec4(c * (0.35 + 0.75 * d) + (gloss + 0.14 * nail) * h, 1.0);
-                }`));
-            gl.linkProgram(prog); gl.useProgram(prog); gl.enable(gl.DEPTH_TEST);
-            // Looked up once: asking the driver on every frame stalls it.
-            const U = Object.fromEntries(['r', 'c', 's', 'from', 'to', 'grow', 'warp', 'gloss'].map((n) => [n, gl.getUniformLocation(prog, n)]));
-            const part = () => ({ vao: gl.createVertexArray(), p: gl.createBuffer(), n: gl.createBuffer(), k: gl.createBuffer(), i: gl.createBuffer(), count: 0 });
-            const parts = { spacer: part(), foot: part() };
-            let foot = null, made = null, posed = null, stale = false, size = [0, 0], yaw = Math.PI + 1.2, tilt = 0.8, frame = 0, withFoot = true;
-            const edges = (l) => l.divX.flatMap((x, i) => [x - l.p.gaps[i] / 2, x + l.p.gaps[i] / 2]);
-            const upload = (m, at, buf, data, width, use) => {
-                gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-                if (m.count && use === gl.DYNAMIC_DRAW) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); return; }
-                gl.bufferData(gl.ARRAY_BUFFER, data, use);
-                gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, width, gl.FLOAT, false, 0, 0);
-            };
-            const draw = () => {
-                frame = 0;
-                const [w, h] = size;
-                if (!made || !w) return;
-                const dpr = Math.min(devicePixelRatio || 1, 2);
-                if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-                const now = layout(posed), was = made.layout, from = edges(was), to = edges(now);
-                const lo = made.lo[0] - from[0] + to[0], hi = made.hi[0] - from[7] + to[7];
-                const grow = [now.p.depth / was.p.depth, (now.divH[0] - now.p.base) / (was.divH[0] - was.p.base)];
-                const centre = [(lo + hi) / 2, (made.lo[1] + made.hi[1]) / 2, (made.lo[2] + made.hi[2]) / 2], span = hi - lo;
-                if (foot && withFoot && stale) {
-                    const f = foot.shape(posed), m = parts.foot;
-                    upload(m, 0, m.p, f.positions, 3, gl.DYNAMIC_DRAW); upload(m, 1, m.n, f.normals, 3, gl.DYNAMIC_DRAW);
-                    m.count = f.indices.length; stale = false;
-                }
-                gl.viewport(0, 0, canvas.width, canvas.height);
-                gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-                const [a, b, c, d] = [Math.cos(yaw), Math.sin(yaw), Math.cos(tilt), Math.sin(tilt)];
-                // Column-major: turn about the upright axis, then tilt towards the viewer.
-                gl.uniformMatrix3fv(U.r, false, [a, b * c, -b * d, -b, a * c, -a * d, 0, d, c]);
-                gl.uniform3fv(U.c, centre);
-                gl.uniform1fv(U.from, from); gl.uniform1fv(U.to, to); gl.uniform2fv(U.grow, grow);
-                const footOn = withFoot && parts.foot.count > 0;
-                // With the foot, leave room for the toes; the heel may run out of the picture.
-                const k = 1.72 / (footOn ? span + 62 : span) * Math.min(1.25, Math.max(1, h / w));
-                gl.uniform2f(U.s, k, k * w / h);
-                for (const m of footOn ? [parts.spacer, parts.foot] : [parts.spacer]) {
-                    if (!m.count) continue;
-                    gl.bindVertexArray(m.vao);
-                    gl.uniform1i(U.warp, m === parts.spacer);
-                    gl.uniform1f(U.gloss, m === parts.foot ? 0.08 : 0.28);
-                    gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
-                }
-            };
-            const ask = () => { frame ||= requestAnimationFrame(draw); };
-            let drag = null;
-            canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
-            canvas.addEventListener('pointermove', (e) => {
-                if (!drag) return;
-                yaw += (e.clientX - drag[0]) * 0.01;
-                tilt = Math.max(-0.4, Math.min(3.0, tilt - (e.clientY - drag[1]) * 0.01));
-                drag = [e.clientX, e.clientY]; ask();
-            });
-            for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { drag = null; });
-            canvas.addEventListener('keydown', (e) => {
-                const step = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, 0.15], ArrowDown: [0, -0.15] }[e.key];
-                if (!step) return;
-                e.preventDefault(); yaw += step[0]; tilt = Math.max(-0.4, Math.min(3.0, tilt + step[1])); ask();
-            });
-            new ResizeObserver(([e]) => { size = [e.contentRect.width, e.contentRect.height]; ask(); }).observe(canvas);
-            const corners = (m, indices) => {
-                gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-            };
-            return {
-                showFoot(on) { withFoot = on; ask(); },
-                /** Show these measurements from the next frame on. */
-                pose(params) { posed = params; stale = true; ask(); },
-                setFoot(f) {
-                    foot = f; stale = true;
-                    corners(parts.foot, f.indices); upload(parts.foot, 2, parts.foot.k, f.colours, 4, gl.STATIC_DRAW);
-                    ask();
-                },
-                /** An exact shape has been built, for the measurements in this layout. */
-                load({ positions, normals, indices, lo, hi }, l) {
-                    const m = parts.spacer;
-                    upload(m, 0, m.p, positions, 3, gl.STATIC_DRAW); upload(m, 1, m.n, normals, 3, gl.STATIC_DRAW);
-                    corners(m, indices); gl.vertexAttrib4f(2, 0.184, 0.427, 0.710, -1);
-                    m.count = indices.length; made = { layout: l, lo, hi }; ask();
-                },
-            };
-        })();
+        const view = createView($('view'));
 
+        // Unpacked off the main thread, and the relief kept exactly as stored: its greys are slopes, not colours.
+        const picture = async (url) => {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(url + ': ' + res.status);
+            return createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+        };
         // Without the foot the page still does its job, so a failed download only hides the switch.
         loadFoot('./foot.bin').then((f) => {
             view.setFoot(f);
             $('footSwitch').hidden = false;
+            // Last, because everything works without them: the pictures of the skin.
+            return view.setSkin(() => Promise.all(['./skin.webp', './relief.webp'].map(picture)));
         }).catch(() => {});
         $('showFoot').addEventListener('change', () => view.showFoot($('showFoot').checked));
 
