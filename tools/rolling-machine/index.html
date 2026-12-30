@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<!-- unlisted: works like any other tool, but is kept off the front page, the
+     sitemap and search engines. The link is given out with the 3D files. -->
+<html lang="en" data-status="unlisted">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title data-de="Zigarettenroller nach Maß | Linus Linhof">Rolling machine, custom size | Linus Linhof</title>
+    <link rel="stylesheet" href="../../assets/css/style.css">
+    <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+    <script src="../../assets/vendor/jszip.min.js" defer></script>
+    <script src="../../assets/vendor/jspdf.umd.min.js" defer></script>
+    <style>
+        .rm-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; }
+        .rm-side { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; }
+        @media (max-width: 768px) { .rm-grid { grid-template-columns: minmax(0, 1fr); } }
+        .rm-main { display: flex; flex-direction: column; }
+        .rm-stage { position: relative; flex: 1; min-height: 340px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 1.25rem; }
+        .rm-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+        .rm-stage canvas:active { cursor: grabbing; }
+        .rm-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 5rem; gap: 0.75rem; align-items: center; margin-bottom: 0.5rem; }
+        .rm-row label { margin: 0; font-weight: 400; }
+        .rm-row input[type=number] { margin: 0; padding: 0.35rem 0.4rem; text-align: right; font-family: var(--font-heading); font-size: 0.95rem; }
+        .rm-row select { grid-column: 2 / -1; margin: 0; padding: 0.5rem 0.6rem; }
+        @media (max-width: 768px) { .rm-row { grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem; } }
+        .rm-side h2 { font-size: 1.25rem; margin-bottom: 0.75rem; }
+        .rm-note { font-size: 0.9rem; color: var(--ink-secondary); margin-bottom: 1rem; }
+        .rm-error { color: var(--accent); font-size: 0.9rem; margin: 0.75rem 0 0; }
+        .rm-grid .button-group { margin-top: 0; }
+        .rm-grid .button-group .button:not(.rm-printables) { flex-grow: 1; padding-inline: 0.9rem; line-height: 1.3; }
+        /* Both labels share one cell, so the buttons keep their width. */
+        #download, #fitTest { display: inline-grid; place-items: center; }
+        :is(#download, #fitTest) span { grid-area: 1 / 1; }
+        #fitTest:hover { text-decoration: none; }
+        :is(#download, #fitTest).busy { opacity: 0.85; pointer-events: none; }
+        :is(#download, #fitTest):not(.busy) span:last-child, :is(#download, #fitTest).busy span:first-child { visibility: hidden; }
+        /* Both reach the right edge of their column. */
+        .rm-printables, #fitTest { flex: 999 0 auto; white-space: nowrap; }
+        /* Printables' orange and logo (Simple Icons, CC0). Onest (OFL) is the closest free font to their lettering, cut down to this button's letters and with their square dot on the i. */
+        @font-face { font-family: 'Onest Printables'; font-weight: 900; font-display: swap; src: url('onest-black-subset.woff2') format('woff2'); }
+        .rm-printables { gap: 0.4rem; min-height: 2.8rem; padding: 0 0.75rem; background: #fa6831; color: #fff; font: 900 1.5rem/1 'Onest Printables', sans-serif; }
+        .rm-printables svg { width: 1.2em; height: 1.2em; fill: currentColor; }
+        .rm-back { font: 500 1.1rem/1 var(--font-heading); }
+        .rm-printables span { position: relative; top: 1px; }
+        .rm-printables:hover { background: #e3551f; color: #fff; text-decoration: none; }
+        .rm-error:empty { display: none; }
+        :is(input, button, canvas, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="container">
+            <div class="tool-header">
+                <h1 data-de="Zigarettenroller nach Maß">Rolling machine, custom size</h1>
+                <p data-de="Ein einfaches Gerät, um gleichmäßige Zigaretten zu drehen">A simple device that aids in rolling even cigarettes</p>
+            </div>
+
+            <div class="card rm-grid">
+                <div class="rm-side">
+                    <div>
+                        <h2 data-de="Maschine">Machine</h2>
+                        <div class="rm-row"><label for="filter" data-de="Filter, Ø mm">Filter, ø mm</label><input type="range" id="filterSlide" min="5" max="9" step="0.1" aria-label="Filter diameter" data-de-attr="aria-label:Filterdurchmesser"><input type="number" id="filter" inputmode="decimal" min="5" max="9" step="any"></div>
+                        <div class="rm-row"><label for="paper" data-de="Papier, mm">Paper, mm</label><input type="range" id="paperSlide" min="60" max="110" step="0.5" aria-label="Paper length" data-de-attr="aria-label:Papierlänge"><input type="number" id="paper" inputmode="decimal" min="60" max="110" step="any"></div>
+                        <div class="rm-row"><label for="size" data-de="Oder wählen">Or pick one</label><select id="size">
+                            <option value="">–</option>
+                            <option>5.3 × 70</option><option>6 × 70</option><option>6 × 78</option><option>6 × 108</option><option>8 × 70</option>
+                        </select></div>
+                        <div class="rm-row"><label for="fit" data-de="Passung">Fit</label><select id="fit" data-save>
+                            <option value="tight" data-de="Eng">Tight</option>
+                            <option value="normal" data-de="Normal" selected>Normal</option>
+                            <option value="loose" data-de="Locker">Loose</option>
+                        </select></div>
+                    </div>
+
+                    <div>
+                        <h2 data-de="Passungstest">Fit test</h2>
+                        <p class="rm-note" data-de="1 Punkt ist eng, 2 ist normal, 3 ist locker. Der Stift soll fest sitzen, aber wieder rausgehen">1 dot is tight, 2 is normal, 3 is loose. It should be firmly seated but still removable</p>
+                        <div class="button-group"><a class="button outline" id="fitTest" href="fit-test.stl" download><span data-de="Passungstest herunterladen">Download fit test</span><span data-de="Wird geladen…">Downloading…</span></a></div>
+                    </div>
+                </div>
+
+                <div class="rm-main">
+                    <div class="rm-stage">
+                        <canvas id="view" tabindex="0" role="img" aria-label="3D preview of the machine. Drag or use the arrow keys to turn it, scroll or use plus and minus to zoom." data-de-attr="aria-label:3D-Vorschau der Maschine. Zum Drehen ziehen oder Pfeiltasten benutzen, zum Zoomen scrollen oder Plus und Minus."></canvas>
+                    </div>
+                    <div class="button-group">
+                        <button type="button" class="button" id="download" disabled><span data-de="Teile herunterladen">Download parts</span><span data-de="Wird geladen…">Downloading…</span></button>
+                        <a class="button rm-printables" href="https://www.printables.com/model/1989468"><span class="rm-back" data-de="zurück zu">back to</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.678 4.8 12 9.6v9.6l8.322-4.8V4.8L12 0ZM12 19.2l-8.322-4.8V24Z"/></svg><span>Printables</span></a>
+                    </div>
+                    <p class="rm-error" id="message" role="status"></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../../assets/js/i18n.js"></script>
+    <script src="../../assets/js/layout.js"></script>
+    <script type="module">
+        import { LIMITS, spec } from './roller.js';
+        import { beltPDF } from './belt.js';
+        import { viewer } from './view.js';
+
+        const $ = (id) => document.getElementById(id);
+        const t = window.LL_I18N.t;
+        const mm = { filter: 6, paper: 70 }, keys = ['filter', 'paper'];
+        const okay = (k) => mm[k] >= LIMITS[k][0] && mm[k] <= LIMITS[k][1];
+        const view = viewer($('view'));
+
+        /* ---- worker: previews replace each other, only the newest counts ---- */
+        const worker = new Worker('./worker.js', { type: 'module' });
+        let ready = false, busy = false, queued = false, saving = null, making = null, broken = false;
+        const say = (en, de) => { $('message').textContent = en ? t(en, de) : ''; };
+        function buttons() { $('download').disabled = !ready || !!saving || !keys.every(okay); }
+        function refresh() {
+            for (const k of keys) $(k).setAttribute('aria-invalid', !okay(k));
+            buttons();
+            const size = `${mm.filter} × ${mm.paper}`;
+            $('size').value = [...$('size').options].some((o) => o.value === size) ? size : '';
+            if (!keys.every(okay)) { say('Filter 5 to 9 mm, paper 60 to 110 mm.', 'Filter 5 bis 9 mm, Papier 60 bis 110 mm.'); return; }
+            if (!saving && !broken) say();
+            // The picture follows at once by stretching the last exact shape.
+            view.pose(spec(mm.paper, mm.filter));
+            build();
+        }
+        function build() {
+            if (!ready) return;
+            if (busy) { queued = true; return; }
+            busy = true;
+            making = spec(mm.paper, mm.filter);
+            worker.postMessage({ job: 'preview', ...mm });
+        }
+        function failed() {
+            broken = true;
+            say('Something went wrong. Reload the page and try again.', 'Da ging etwas schief. Lade die Seite neu und versuch es noch einmal.');
+        }
+        /** Until the save dialog opens, which takes the focus away. Browsers that save without asking give no sign, hence the limit. */
+        const shown = () => new Promise((done) => {
+            const end = () => { clearTimeout(limit); window.removeEventListener('blur', end); done(); };
+            const limit = setTimeout(end, 5000);
+            window.addEventListener('blur', end);
+        });
+        worker.onmessage = async ({ data }) => {
+            if (data.job === 'preview') {
+                busy = false;
+                if (data.parts) view.load(data.parts, making); else failed();
+                if (queued) { queued = false; build(); }
+                return;
+            }
+            if (data.job === 'start') {
+                if (data.error) { failed(); return; }
+                ready = true;
+                view.load(data.parts, null);
+                refresh();
+                view.crank();
+                return;
+            }
+            const job = saving;
+            try {
+                if (data.error) throw new Error(data.error);
+                const zip = new window.JSZip();
+                for (const [n, d] of Object.entries(data.files)) zip.file(n, d);
+                zip.file('belt.pdf', beltPDF(new window.jspdf.jsPDF(), spec(job.paper, job.filter)));
+                const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `rolling-machine_${job.filter}x${job.paper}.zip`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+                await shown();
+            } catch { failed(); }
+            saving = null;
+            $('download').classList.remove('busy');
+            buttons();
+        };
+        worker.onerror = () => say('Your browser is too old for this page.', 'Dein Browser ist zu alt für diese Seite.');
+
+        /* ---- events ---- */
+        const show = (k) => { $(k).value = mm[k]; $(k + 'Slide').value = mm[k]; };
+        for (const k of keys) {
+            $(k).addEventListener('input', () => { mm[k] = Math.round(parseFloat($(k).value) * 100) / 100; $(k + 'Slide').value = mm[k] || 0; refresh(); });
+            $(k + 'Slide').addEventListener('input', () => { mm[k] = +$(k + 'Slide').value; $(k).value = mm[k]; refresh(); });
+        }
+        $('size').addEventListener('change', () => {
+            if (!$('size').value) return;
+            [mm.filter, mm.paper] = $('size').value.split(' × ').map(Number);
+            keys.forEach(show); refresh();
+        });
+        $('download').addEventListener('click', () => {
+            saving = { ...mm }; buttons(); say(); view.crank();
+            $('download').classList.add('busy');
+            worker.postMessage({ job: 'save', ...mm, fit: $('fit').value });
+        });
+
+        $('fitTest').addEventListener('click', async () => {
+            $('fitTest').classList.add('busy');
+            await shown();
+            $('fitTest').classList.remove('busy');
+        });
+
+        keys.forEach(show); refresh();
+        worker.postMessage({ job: 'start' });
+    </script>
+</body>
+</html>

@@ -88,10 +88,14 @@ async function main(): Promise<void> {
     if (dateIndex < availableDates.length - 1) showDate(dateIndex + 1);
   });
 
+  // The dates are our own data: show them now. The basemap comes from
+  // somebody else's server and may take its time, or never arrive. The map
+  // remembers what it was given and draws it once it has loaded.
+  if (availableDates.length > 0) showDate(dateIndex);
+
   sperrmuellMap.onLoad(() => {
     sperrmuellMap.setupLayers(data.ortsteile);
     sperrmuellMap.setTheme(theme);
-    if (availableDates.length > 0) showDate(dateIndex);
   });
 
   const searchForm = requireElement<HTMLFormElement>("search-form");
