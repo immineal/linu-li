@@ -692,7 +692,7 @@ export function createView(canvas) {
 
     let scene = createScene(gl), foot = null, rounder = null, round = false, mesh = null, made = null, posed = null, pictures = null;
     let moved = false, reshaped = false, owed = false, shown = null, withFoot = true, size = [0, 0], turns = 0;
-    let yaw = Math.PI + 0.05, tilt = 1.41, frame = 0, table = [0.8, 0.77, 0.73], dim = [1, 1], zoom = 1, slide = [0, 0], near = 0, asked = false;
+    let yaw = Math.PI + 0.05, tilt = 1.25, frame = 0, table = [0.8, 0.77, 0.73], dim = [1, 1], zoom = 1, slide = [0, 0], near = 0, asked = false;
 
     function draw(level, resting) {
         const [w, h] = size;
@@ -714,10 +714,8 @@ export function createView(canvas) {
         // frame the height decides, otherwise the width.
         const k = Math.min(1.72, (shown.on ? 2.36 : 1.9) * h / w) / (shown.on ? shown.span + 62 : shown.span);
         // From behind, a long narrow foot would otherwise reach right up to the eye.
-        // From low down the leg would end inside the picture: the lower the eye, the higher the picture is pushed.
-        const low = (shown.on ? 0.22 : 0.1) * Math.max(0, Math.min(1, (Math.min(tilt, Math.PI - tilt) - 0.9) / 0.5)) ** 2;
         const away = Math.max(4.6 / k, 1.75 * shown.heel);
-        scene.paint(shown, { yaw, tilt, table, dim, scale, wide, high, k: k * zoom, away, slide: [slide[0], slide[1] + low * zoom], near: level > 1 && !resting ? 0 : near, rough: level > 1 && !resting });
+        scene.paint(shown, { yaw, tilt, table, dim, scale, wide, high, k: k * zoom, away, slide, near: level > 1 && !resting ? 0 : near, rough: level > 1 && !resting });
     }
 
     /* ---- when to draw, and how finely ----
