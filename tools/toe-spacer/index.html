@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title data-de="Zehenspreizer nach Maß | Linus Linhof">Toe Spacer to Measure | Linus Linhof</title>
+    <title data-de="Zehenspreizer nach Maß | Linus Linhof">Toe spacers, custom size | Linus Linhof</title>
     <link rel="stylesheet" href="../../assets/css/style.css">
     <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
     <style>
@@ -50,15 +50,15 @@
     <main>
         <div class="container">
             <div class="tool-header">
-                <h1 data-de="Zehenspreizer nach Maß">Toe Spacer to Measure</h1>
-                <p data-de="Zwei Maße eingeben, Datei herunterladen, in PETG drucken.">Enter two measurements, download the file, print it in PETG.</p>
+                <h1 data-de="Zehenspreizer nach Maß">Toe spacers, custom size</h1>
+                <p data-de="Zehenspreizer aus einem Stück, direkt aus PETG gedruckt">One-piece toe spacers for direct PETG printing</p>
             </div>
 
             <div class="card ts-grid">
                 <div>
                     <div class="ts-block">
                         <h2 data-de="Dein Fuß">Your foot</h2>
-                        <p class="ts-note" data-de="Stell dich auf ein Blatt Papier. Markiere Ferse und längsten Zeh, dann die breiteste Stelle des Vorfußes links und rechts. Miss die Abstände.">Stand on a sheet of paper. Mark your heel and longest toe, then both sides of the widest part of your forefoot. Measure between the marks.</p>
+                        <p class="ts-note" data-de="Breite deines Vorfußes an der breitesten Stelle und Fußlänge, im Stehen auf ebenem Boden">Width of your forefoot at the widest point, and foot length, standing on flat ground</p>
                         <div class="ts-gap"><label for="width" data-de="Vorfußbreite">Forefoot width</label><input type="range" id="widthSlide" min="70" max="130" step="0.5" aria-label="Forefoot width" data-de-attr="aria-label:Vorfußbreite"><input type="number" id="width" inputmode="decimal" step="any"></div>
                         <div class="ts-gap"><label for="length" data-de="Fußlänge">Foot length</label><input type="range" id="lengthSlide" min="200" max="330" step="1" aria-label="Foot length" data-de-attr="aria-label:Fußlänge"><input type="number" id="length" inputmode="decimal" step="any"></div>
                         <div class="ts-row" style="margin-top: 1rem">
@@ -76,8 +76,8 @@
                             </div>
                         </div>
                         <details>
-                            <summary data-de="Schmale oder breite Zehen? (optional)">Narrow or wide toes? (optional)</summary>
-                            <p class="ts-note" data-de="Miss die breiteste Stelle dieser Zehen. Leere Felder werden aus der Vorfußbreite geschätzt.">Measure these toes at their widest. Anything left blank is estimated from your forefoot width.</p>
+                            <summary data-de="Zehenbreiten (optional)">Toe widths (optional)</summary>
+                            <p class="ts-note" data-de="Breiteste Stelle jedes Zehs, leer lassen, wenn du es nicht weißt">Widest point of each toe, leave empty if you don't know</p>
                             <div class="ts-three">
                                 <div><label for="toe2" data-de="2. Zeh">2nd toe</label><input type="number" id="toe2" inputmode="decimal" step="any"></div>
                                 <div><label for="toe3" data-de="3. Zeh">3rd toe</label><input type="number" id="toe3" inputmode="decimal" step="any"></div>
@@ -87,11 +87,11 @@
                     </div>
 
                     <div class="ts-block">
-                        <h2 data-de="Abstand zwischen den Zehen">Space between your toes</h2>
+                        <h2 data-de="Abstand zwischen den Zehen">Gaps between your toes</h2>
                         <div class="button-group ts-levels" id="levels">
                             <button type="button" class="button sm outline" data-level="gentle" data-de="Sanft">Gentle</button>
                             <button type="button" class="button sm outline" data-level="strong" data-de="Stark">Strong</button>
-                            <button type="button" class="button sm outline" data-level="extra" data-de="Extra stark">Extra strong</button>
+                            <button type="button" class="button sm outline" data-level="extra" data-de="Extra">Extra</button>
                         </div>
                         <div class="ts-gap"><label for="gap0" data-de="Großer / 2. Zeh">Big / 2nd toe</label><input type="range" id="gap0" min="2" max="25" step="0.5"><output for="gap0"></output></div>
                         <div class="ts-gap"><label for="gap1" data-de="2. / 3. Zeh">2nd / 3rd toe</label><input type="range" id="gap1" min="2" max="25" step="0.5"><output for="gap1"></output></div>
@@ -114,9 +114,9 @@
                         <button type="button" class="button" id="download" data-de="STL herunterladen">Download STL</button>
                     </div>
                     <p class="ts-error" id="message" role="status"></p>
-                    <p class="ts-note" data-de="Drucken: PETG, 0,2 mm Schichten, 3 Wände, 15 % Füllung, ohne Stützen, flach wie geladen.">Printing: PETG, 0.2 mm layers, 3 walls, 15% infill, no supports, flat as it loads.</p>
-                    <p class="ts-note" data-de="Für gesunde Füße von Erwachsenen. Fang mit kurzen Zeiten an, lauf nicht damit und nimm sie ab, wenn etwas schmerzt oder taub wird. Bei Diabetes, schlechter Durchblutung oder tauben Füßen vorher ärztlich fragen.">For healthy adult feet. Start with short sessions, don't walk in them, and take them off if anything hurts or goes numb. If you have diabetes, poor circulation or numb feet, ask a doctor first.</p>
-                    <p class="ts-credit"><span data-de="Fußform nach dem Mittelwert aus">Foot shape based on the mean of</span> <a href="https://doi.org/10.5281/zenodo.13303119">Foot-statistical-shape-models</a> (2024), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <span data-de="verändert.">changed.</span></p>
+                    <p class="ts-note" data-de="Druck: PETG, ohne Stützen, 0,2mm Schichten">Print: PETG, no supports, 0.2mm layers</p>
+                    <p class="ts-note" data-de="Achtung: Fang mit kurzen Zeiten an, lauf nicht zu viel damit und nimm sie ab, wenn etwas wehtut oder taub wird. Nur für Erwachsene mit gesunden Füßen. Nichts für dich, wenn du schlechte Durchblutung oder taube Füße hast.">Warning: Start with short sessions, don't walk too much in them, and take them off if something hurts or goes numb. This is only intended for adult people with healthy feet. It's not for you if you have poor circulation or numb feet.</p>
+                    <p class="ts-credit"><span data-de="Der Fuß in der Vorschau basiert auf dem Mittelwert aus">Foot in the preview is based on the mean of</span> <a href="https://doi.org/10.5281/zenodo.13303119">Foot-statistical-shape-models</a> (2024), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <span data-de="verändert">changed</span></p>
                 </div>
             </div>
         </div>
@@ -177,8 +177,8 @@
             for (const k of Object.keys(LIMITS)) $(k).setAttribute('aria-invalid', wrong.includes(k));
             $('download').disabled = wrong.length > 0 || saving !== null;
             $('message').textContent = wrong.length
-                ? t('That measurement does not look like an adult foot. Is the unit right?',
-                    'Dieses Maß passt nicht zu einem Erwachsenenfuß. Stimmt die Einheit?')
+                ? t('That doesn\'t look like an adult foot, is the unit right?',
+                    'Das sieht nicht nach einem Erwachsenenfuß aus, stimmt die Einheit?')
                 : '';
             if (wrong.length) return;
             // The picture follows at once by stretching the last exact shape; the
@@ -204,8 +204,8 @@
             saving = null;
             refresh();
             if (data.error) {
-                $('message').textContent = t('This shape could not be built. Change a value slightly and try again.',
-                    'Diese Form ließ sich nicht erzeugen. Ändere einen Wert leicht und versuch es noch einmal.');
+                $('message').textContent = t('That didn\'t work, change a value slightly and try again',
+                    'Das hat nicht geklappt, ändere einen Wert leicht und versuch es nochmal');
                 return;
             }
             const a = document.createElement('a');
@@ -215,7 +215,7 @@
             setTimeout(() => URL.revokeObjectURL(a.href), 10000);
         };
         worker.onerror = () => {
-            $('message').textContent = t('Your browser is too old for this page.', 'Dein Browser ist zu alt für diese Seite.');
+            $('message').textContent = t('Your browser is too old for this', 'Dein Browser ist zu alt dafür');
         };
 
         /* ---- events ---- */
