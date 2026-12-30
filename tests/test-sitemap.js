@@ -53,11 +53,24 @@ for (const url of locs) {
 //    nobody maintains any more.
 const toolsDir = path.join(ROOT, 'tools');
 const listedPaths = new Set(locs.map((u) => new URL(u).pathname.replace(/\/?$/, '/')));
-let archiviert = 0;
+let archiviert = 0, ungelistet = 0;
 for (const tool of fs.readdirSync(toolsDir).sort()) {
     const seite = path.join(toolsDir, tool, 'index.html');
     if (!fs.existsSync(seite)) continue;
-    const istArchiv = /<html[^>]*\sdata-status="archiv"/.test(fs.readFileSync(seite, 'utf8'));
+    const html = fs.readFileSync(seite, 'utf8');
+    // "unlisted" is the opposite case: maintained, but only for people who were
+    // given the link. It has to keep search engines out itself, and neither the
+    // sitemap nor the front page may give it away.
+    if (/<html[^>]*\sdata-status="unlisted"/.test(html)) {
+        ungelistet++;
+        if (listedPaths.has(`/tools/${tool}/`)) fail(`tools/${tool}/ is unlisted, but sitemap.xml lists it`);
+        if (!/<meta name="robots" content="noindex">/.test(html)) fail(`tools/${tool}/ is unlisted, but has no noindex`);
+        if (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes(`tools/${tool}/`)) {
+            fail(`tools/${tool}/ is unlisted, but the front page links to it`);
+        }
+        continue;
+    }
+    const istArchiv = /<html[^>]*\sdata-status="archiv"/.test(html);
     if (istArchiv) archiviert++;
     if (istArchiv && listedPaths.has(`/tools/${tool}/`)) {
         fail(`tools/${tool}/ is archived, but sitemap.xml still lists it`);
@@ -70,5 +83,5 @@ for (const tool of fs.readdirSync(toolsDir).sort()) {
 if (process.exitCode) {
     console.error('Sitemap test failed.');
 } else {
-    console.log(`PASS: sitemap — ${locs.length} URLs, all on ${expectedOrigin}, all present, every tool listed, ${archiviert} archived ones left out`);
+    console.log(`PASS: sitemap — ${locs.length} URLs, all on ${expectedOrigin}, all present, every tool listed, ${archiviert} archived and ${ungelistet} unlisted ones left out`);
 }
