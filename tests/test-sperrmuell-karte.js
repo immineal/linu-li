@@ -8,6 +8,8 @@
  *  - die Seite lädt ohne Fehler, und der Datumsregler zeigt ein Datum;
  *  - die Adresssuche findet „Moltkeplatz 3“ und nennt seine Termine, drei
  *    je Jahr (sechs, sobald der Plan fürs nächste Jahr da ist);
+ *  - fällt OpenFreeMap ganz aus, stehen Datum und Pfeile trotzdem da: die
+ *    Termine sind unsere eigenen Daten;
  *  - dunkel ist der Anfang, wie überall auf linu.li, und der Schalter macht
  *    hell, merkt es sich unter demselben Schlüssel wie die Seite ('theme')
  *    und hält beim Neuladen;
@@ -125,6 +127,34 @@ function ok(msg) {
         } else {
             ok('Schriften: ' + [...new Set(schriften.geladen)].join(', '));
         }
+
+        // ---- ohne Kartendienst ----
+        // Datum und Pfeile hingen frueher am Laden der Hintergrundkarte. War
+        // OpenFreeMap langsam, blieb „Lade…" stehen, auch bei Besuchern.
+        const kontext = await browser.createBrowserContext();
+        const ohne = await kontext.newPage();
+        ohne.on('pageerror', (e) => fehler.push('ohne Kartendienst: ' + e.message));
+        await ohne.setRequestInterception(true);
+        ohne.on('request', (req) => {
+            if (/openfreemap\.org|openstreetmap\.org/.test(req.url())) req.abort();
+            else req.continue();
+        });
+        await ohne.goto(URL_KARTE, { waitUntil: 'load' });
+        const lies = () => ohne.$eval('#date-label', (e) => e.textContent.trim());
+        await ohne.waitForFunction(
+            () => /\d{4}/.test(document.getElementById('date-label')?.textContent ?? ''),
+            { timeout: 10000 },
+        ).catch(() => {});
+        const vorher = await lies();
+        await ohne.evaluate(() => {
+            const knopf = ['date-next', 'date-prev'].map((id) => document.getElementById(id)).find((b) => !b.disabled);
+            knopf?.click();
+        });
+        const nachher = await lies();
+        if (!/\d{4}/.test(vorher)) fail('ohne Kartendienst zeigt der Datumsregler „' + vorher + '“');
+        else if (!/\d{4}/.test(nachher) || nachher === vorher) fail('ohne Kartendienst blättern die Pfeile nicht: „' + nachher + '“');
+        else ok('ohne Kartendienst: „' + vorher + '“, weiter zu „' + nachher + '“');
+        await kontext.close();
 
         if (fehler.length) fail('Fehler auf der Seite: ' + fehler.join(' | '));
         else ok('keine Fehler auf der Seite');
