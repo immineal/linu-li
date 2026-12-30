@@ -29,6 +29,10 @@
         .ts-gap label { margin: 0; font-weight: 400; }
         .ts-gap input[type=number] { margin: 0; padding: 0.35rem 0.4rem; text-align: right; font-family: var(--font-heading); font-size: 0.95rem; }
         .ts-gap output { font-family: var(--font-heading); text-align: right; font-variant-numeric: tabular-nums; }
+        .ts-feet { margin-top: 0.75rem; }
+        .ts-feet select { grid-column: 2 / -1; margin: 0; padding: 0.5rem 0.6rem; }
+        .ts-view .button-group { margin-top: 1.25rem; }
+        .ts-view .button-group .button { line-height: 1.3; }
         .ts-levels { margin: 0 0 1rem; gap: 0.5rem; }
         @media (max-width: 768px) {
             /* The site stacks button groups on phones; these three belong side by side. */
@@ -97,6 +101,11 @@
                         <div class="ts-gap"><label for="gap1" data-de="2. / 3. Zeh">2nd / 3rd toe</label><input type="range" id="gap1" min="2" max="25" step="0.5"><output for="gap1"></output></div>
                         <div class="ts-gap"><label for="gap2" data-de="3. / 4. Zeh">3rd / 4th toe</label><input type="range" id="gap2" min="2" max="25" step="0.5"><output for="gap2"></output></div>
                         <div class="ts-gap"><label for="gap3" data-de="4. / kleiner Zeh">4th / little toe</label><input type="range" id="gap3" min="2" max="25" step="0.5"><output for="gap3"></output></div>
+                        <div class="ts-gap ts-feet"><label for="feet" data-de="Füße">Feet</label><select id="feet" data-save>
+                            <option value="both" data-de="Beide">Both</option>
+                            <option value="right" data-de="Nur rechts">Right only</option>
+                            <option value="left" data-de="Nur links">Left only</option>
+                        </select></div>
                     </div>
                 </div>
 
@@ -105,13 +114,9 @@
                         <canvas id="view" tabindex="0" role="img" aria-label="3D preview of the right piece on a foot. Drag or use the arrow keys to turn it." data-de-attr="aria-label:3D-Vorschau des rechten Teils an einem Fuß. Zum Drehen ziehen oder Pfeiltasten benutzen."></canvas>
                         <label class="ts-foot" id="footSwitch" hidden><input type="checkbox" id="showFoot" checked> <span data-de="Fuß zeigen">Show foot</span></label>
                     </div>
-                    <div class="button-group" style="align-items: center">
-                        <select id="feet" data-save style="width: auto; margin: 0" aria-label="Which foot" data-de-attr="aria-label:Welcher Fuß">
-                            <option value="both" data-de="Beide Füße">Both feet</option>
-                            <option value="right" data-de="Nur rechts">Right only</option>
-                            <option value="left" data-de="Nur links">Left only</option>
-                        </select>
+                    <div class="button-group">
                         <button type="button" class="button" id="download" data-de="STL herunterladen">Download STL</button>
+                        <a class="button outline" href="https://www.printables.com/model/1990227" data-de="Zurück zu Printables →">Back to Printables →</a>
                     </div>
                     <p class="ts-error" id="message" role="status"></p>
                     <p class="ts-note" data-de="Druck: PETG, ohne Stützen, 0,2mm Schichten">Print: PETG, no supports, 0.2mm layers</p>
