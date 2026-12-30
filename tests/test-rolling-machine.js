@@ -92,12 +92,12 @@ function check(name, stl, size, pieces = 1) {
             if (await label() === 'Downloading…') fail(`#${button} still says Downloading… once the file shows`);
         };
 
-        // [filter, paper, body, cap, tucker, barrel height], measured on the CAD model
+        // [filter, paper, body, cap, tool, barrel height], measured on the CAD model
         const sizes = [
             [6, 70, [80.4, 29.6, 33.0], [34.6, 32.8, 16.6], [79.4, 32.6, 2.0], 73.6],
             [9, 110, [120.4, 32.6, 36.3], [37.9, 35.8, 16.6], [119.4, 34.4, 2.0], 113.6],
         ];
-        for (const [filter, paper, body, cap, tucker, barrel] of sizes) {
+        for (const [filter, paper, body, cap, tool, barrel] of sizes) {
             await set('filterSlide', String(filter));
             await set('paper', String(paper));
             await set('fit', filter === 6 ? 'normal' : 'loose');
@@ -109,7 +109,7 @@ function check(name, stl, size, pieces = 1) {
             if (got.name !== `rolling-machine_${id}.zip`) fail(`downloaded ${got.name}`);
             const zip = await JSZip.loadAsync(got.data), names = Object.keys(zip.files).sort();
             const want = {
-                [`body_${id}.stl`]: body, [`gear_cap_${id}.stl`]: cap, [`tucker_${id}.stl`]: tucker,
+                [`body_${id}.stl`]: body, [`gear_cap_${id}.stl`]: cap, [`tool_${id}.stl`]: tool,
                 [`barrel_${filter === 6 ? 'normal' : 'loose'}_print-2_${id}.stl`]: [8, 8, barrel],
                 'front_gear.stl': null, 'back_gear.stl': null, 'idler.stl': null, 'crank.stl': null,
             };
