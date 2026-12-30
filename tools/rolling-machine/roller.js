@@ -1,5 +1,5 @@
 // The parts of the rolling machine that depend on the paper and the filter:
-// body, gear cap, barrels and paper tool. A port of the CAD model (build123d),
+// body, gear cap and barrels. A port of the CAD model (build123d),
 // checked against it. The gears, the idler and the crank are the same for
 // every size and come from parts.bin.
 //
@@ -31,7 +31,6 @@ const U_CAP = [15.9, 18.5], CAP_OUT = 1.6, CAP_LIP = 2.6, CAP_IN = 1, CAP_FIT = 
 const POST_D = 4, POST_HOLE = 4.25;
 const RIDGE = 0.35, RIDGE_Y = [9.45, 10.95];
 const TONGUE_Y = [6.4, 20.6], TONGUE_W = 6, TONGUE_T = 1.5, SLIT = 0.8, NUB_Y = 8.6, NUB_PRESS = 0.7;
-const TUCK_T = 0.8;
 
 /** Everything that follows from the paper's length and the filter's diameter. */
 export function spec(paper, filter) {
@@ -48,7 +47,6 @@ export function spec(paper, filter) {
     s.Y_BACK = -7.4; s.Y_FRONT = s.OPEN_Y + 7.2;
     s.TOP_Z = s.AXIS_Z + 8.4;
     s.BACK_Z = s.AXIS_Z + 2.4; s.FRONT_Z = s.AXIS_Z - 1.4;
-    s.TUCK_Z = r1(s.POCKET_Z - 0.44);
     s.BELT_W = paper + 0.5;
     const loop = loopLength(filter);
     s.BELT_L = Math.round(loop - PI * BELT_T + 8.8);
@@ -228,7 +226,7 @@ export function builders({ Manifold, CrossSection }, glyphs) {
             const post = sum(cone(a, r - 0.6, a + 0.6, r), cone(a + 0.6, r, w0 + 0.5, r), cone(w0 - 0.35, 3.2, w0 + 0.5, 3.2));
             c = cut(sum(c, ...snaps(), move(post, 0, iy, iz)),
                 bar(disc(0, z, BOSS_D / 2 + 0.15), w0 - 1, w1 + 1),
-                // the paper tool's shoulder rests in this notch; a coin's edge lifts the cap off
+                // a coin's edge in this notch lifts the cap off
                 move(keep(Manifold.cube([CAP_LIP + 0.01, 7, 2 * CAP_OUT], true)), dx(lip + CAP_LIP / 2), 4.5, s.TOP_Z + CAP_OUT));
             // the tongue: free at its bearing end, thinner than the wall, with a nub that reaches the front roller's end
             const [ta, tb] = TONGUE_Y, h = TONGUE_W / 2, q = SLIT, tongue = cs(rect(ta, z - h, tb, z + h));
@@ -260,16 +258,7 @@ export function builders({ Manifold, CrossSection }, glyphs) {
             return cut(sum(whole, cyl(PIN_L + 0.6, r, r, H - 1), cyl(0.4, r, r - 0.4, tip - 0.4)),
                 up(hex(w), deep + 1, -H - 1), taper(w + 0.4, 0.2, w, -H), taper(w, w / 2 - 0.2, 0.4, -H + deep));
         }
-
-        /** Flat, as printed; the filter goes under the short side of the blade. */
-        function tool() {
-            const drop = s.TOP_Z - (s.AXIS_Z + s.TUCK_Z), x0 = -s.paper / 2 + FILTER_L + 1.2, x1 = g - 0.8, L = s.BODY_L;
-            const box = (xa, ya, xb, yb, r) => cs(rounded([[xa, ya, r], [xb, ya, r], [xb, yb, r], [xa, yb, r]]));
-            const wide = (w, ya, yb, r) => box(-w / 2, ya, w / 2, yb, r);
-            return sum(up(add2(box(x0, -drop, x1, 4, 1.2), wide(L - 1, 0, 18, 4), wide(L - 1, 0, 6, 0)), TUCK_T),
-                up(add2(wide(L - 9, 12.5, 16.5, 1.9), cs(circle(-s.paper / 2 + FILTER_L / 2, 7, 3))), TUCK_T + 1.2));
-        }
-        return { body, cap, barrel, tool };
+        return { body, cap, barrel };
     }
 
     /** Runs a job and frees everything it made on the way. */

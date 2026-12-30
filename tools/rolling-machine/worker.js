@@ -53,7 +53,6 @@ self.onmessage = async ({ data: { job, paper, filter, fit } }) => {
             return { files: {
                 [`body_${size}.stl`]: file(m.body()),
                 [`barrel_${fit}_print-2_${size}.stl`]: file(m.barrel(FITS[fit])),
-                [`tool_${size}.stl`]: file(m.tool()),
                 [`gear_cap_${size}.stl`]: file(build.turn(m.cap(), -90)),
                 'front_gear.stl': stl('front_gear'), 'back_gear.stl': stl('back_gear'), 'idler.stl': stl('idler'), 'crank.stl': stl('crank'),
             } };
