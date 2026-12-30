@@ -80,6 +80,15 @@ function check(name, stl, size, pieces = 1) {
             }
             throw new Error('no download after 30 s');
         };
+        // The save dialog takes the focus; until then both buttons keep saying so.
+        const dialog = async (button) => {
+            await new Promise((r) => setTimeout(r, 1500));
+            const label = () => page.$eval('#' + button, (b) => b.innerText.trim());
+            if (await label() !== 'Downloading…') fail(`#${button} stops saying Downloading… before the file shows`);
+            await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+            await new Promise((r) => setTimeout(r, 100));
+            if (await label() === 'Downloading…') fail(`#${button} still says Downloading… once the file shows`);
+        };
 
         // [filter, paper, body, cap, tucker, barrel height], measured on the CAD model
         const sizes = [
@@ -92,7 +101,9 @@ function check(name, stl, size, pieces = 1) {
             await set('fit', filter === 6 ? 'normal' : 'loose');
             if (await get('filter') !== String(filter)) fail('the number does not follow the slider');
             if (await get('paperSlide') !== String(paper)) fail('the slider does not follow the number');
-            const got = await download('download'), id = `${filter}x${paper}`;
+            const got = await download('download');
+            await dialog('download');
+            const id = `${filter}x${paper}`;
             if (got.name !== `rolling-machine_${id}.zip`) fail(`downloaded ${got.name}`);
             const zip = await JSZip.loadAsync(got.data), names = Object.keys(zip.files).sort();
             const want = {
@@ -107,6 +118,7 @@ function check(name, stl, size, pieces = 1) {
         }
 
         const test = await download('fitTest');
+        await dialog('fitTest');
         check(test.name, test.data, null, 2);
 
         await set('size', '5.3 × 70');

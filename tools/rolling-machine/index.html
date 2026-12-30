@@ -134,6 +134,12 @@
             broken = true;
             say('Something went wrong. Reload the page and try again.', 'Da ging etwas schief. Lade die Seite neu und versuch es noch einmal.');
         }
+        /** Until the save dialog opens, which takes the focus away. Browsers that save without asking give no sign, hence the limit. */
+        const shown = () => new Promise((done) => {
+            const end = () => { clearTimeout(limit); window.removeEventListener('blur', end); done(); };
+            const limit = setTimeout(end, 5000);
+            window.addEventListener('blur', end);
+        });
         worker.onmessage = async ({ data }) => {
             if (data.job === 'preview') {
                 busy = false;
@@ -161,8 +167,7 @@
                 a.download = `rolling-machine_${job.filter}x${job.paper}.zip`;
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-                // The browser takes a moment to show the file.
-                await new Promise((r) => setTimeout(r, 800));
+                await shown();
             } catch { failed(); }
             saving = null;
             $('download').classList.remove('busy');
@@ -187,10 +192,10 @@
             worker.postMessage({ job: 'save', ...mm, fit: $('fit').value });
         });
 
-        // A plain file: the browser fetches it itself and never tells the page when it shows it.
-        $('fitTest').addEventListener('click', () => {
+        $('fitTest').addEventListener('click', async () => {
             $('fitTest').classList.add('busy');
-            setTimeout(() => $('fitTest').classList.remove('busy'), 1500);
+            await shown();
+            $('fitTest').classList.remove('busy');
         });
 
         keys.forEach(show); refresh();
