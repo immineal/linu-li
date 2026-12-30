@@ -94,7 +94,7 @@ function check(name, stl, size, pieces = 1) {
 
         // [filter, paper, body, cap, barrel height], measured on the CAD model
         const sizes = [
-            [6, 70, [80.4, 29.6, 33.0], [34.6, 32.8, 16.6], 73.6],
+            [6, 70, [80.4, 31.6, 35.2], [36.8, 34.8, 16.6], 73.6],
             [9, 110, [120.4, 32.6, 36.3], [37.9, 35.8, 16.6], 113.6],
         ];
         for (const [filter, paper, body, cap, barrel] of sizes) {
@@ -109,9 +109,10 @@ function check(name, stl, size, pieces = 1) {
             if (got.name !== `rolling-machine_${id}.zip`) fail(`downloaded ${got.name}`);
             const zip = await JSZip.loadAsync(got.data), names = Object.keys(zip.files).sort();
             const want = {
-                [`body_${id}.stl`]: body, [`gear_cap_${id}.stl`]: cap,
-                [`barrel_${filter === 6 ? 'normal' : 'loose'}_print-2_${id}.stl`]: [8, 8, barrel],
-                'front_gear.stl': null, 'back_gear.stl': null, 'idler.stl': null, 'crank.stl': null,
+                // one body for every filter up to 8 mm
+                [`body_${filter > 8 ? id : paper}.stl`]: body, 'gear_cap.stl': cap,
+                [`barrel_${filter === 6 ? 'normal' : 'loose'}_print-2_${paper}.stl`]: [8, 8, barrel],
+                'front_gear.stl': null, 'back_gear.stl': null, 'transfer_gear.stl': null, 'crank.stl': null,
             };
             if (names.join() !== [...Object.keys(want), 'belt.pdf'].sort().join()) fail(`${got.name} holds ${names.join(', ')}`);
             for (const [name, size] of Object.entries(want)) if (zip.files[name]) check(name, await zip.files[name].async('nodebuffer'), size);

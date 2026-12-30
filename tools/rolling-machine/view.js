@@ -40,7 +40,7 @@ export function viewer(canvas) {
     setUp();
 
     const g = (s) => s.GAP_X / 2, still = [0, 1, 2, 3], shift = (d) => still.map((k) => k + d);
-    const box = (s) => [[-7.4, 0, 11.6, s.OPEN_Y], [0, s.FLOOR, s.AXIS_Z - 2, s.AXIS_Z]];
+    const box = (s) => [[11.6, s.OPEN_Y, s.OPEN_Y + 4.65, s.Y_FRONT], [0, s.FLOOR, s.AXIS_Z - 2, s.AXIS_Z]];
     const roller = (y) => (s) => [[-s.ROLLER_L / 2, -5, 5, s.ROLLER_L / 2], shift(y(s)), shift(s.AXIS_Z)];
     const drive = (s) => [shift(-g(s)), shift(0), shift(s.AXIS_Z)];
     // Each thing in the picture: which mesh, its colour, its knots at a given size, and whether the mesh was built for a size.

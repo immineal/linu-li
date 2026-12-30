@@ -37,11 +37,13 @@ export function spec(paper, filter) {
     const s = { paper, filter };
     s.GAP_X = paper + 1.2;
     s.ROLLER_L = s.GAP_X - 2 * END;
-    s.OPEN_Y = max(15, filter + 9);
+    // Body and cap are made for this filter, so one of each does for every size up to 8 mm. The belt alone sets the size.
+    const room = max(8, filter);
+    s.OPEN_Y = room + 9;
     s.TRACK = [[C, 0], [10, 0], [11, 1.6], [11.6, 1.9], [s.OPEN_Y, -1.5]];
-    s.POCKET_Z = -sqrt((ROLLER_R + filter / 2 + BELT_T) ** 2 - C_LOADED ** 2 / 4);
-    s.CRADLE = r1(s.POCKET_Z - filter / 2 - 2 * BELT_T - 0.94);
+    s.CRADLE = r1(-sqrt((ROLLER_R + room / 2 + BELT_T) ** 2 - C_LOADED ** 2 / 4) - room / 2 - 2 * BELT_T - 0.94);
     s.AXIS_Z = max(24.6, r1(14.8 - s.CRADLE));
+    s.NAME = room > 8 ? `${filter}×${paper}` : `${paper}`;
     s.BODY_L = s.GAP_X + 2 * CHEEK_T;
     s.FLOOR = s.AXIS_Z + s.CRADLE;
     s.Y_BACK = -7.4; s.Y_FRONT = s.OPEN_Y + 7.2;
@@ -194,8 +196,8 @@ export function builders({ Manifold, CrossSection }, glyphs) {
             const count = Math.floor((s.Y_FRONT - s.Y_BACK) / 2.4 + 1e-9), panel = along(above(grown(-3), 3), x1 - 0.5, x1 + 1);
             const reeds = Array.from({ length: count }, (_, i) => cs(circle(x1 + 0.8, yc + (i - (count - 1) / 2) * 2.4, 1.3, 48)));
 
-            // the size, on the underside
-            const text = `${s.filter}×${s.paper}`, width = [...text].reduce((a, c) => a + glyphs[c].w, 0);
+            // its name, on the underside
+            const text = s.NAME, width = [...text].reduce((a, c) => a + glyphs[c].w, 0);
             let pen = -width / 2;
             const label = [...text].flatMap((c) => { const x = pen; pen += glyphs[c].w; return glyphs[c].p.map((l) => l.map(([a, b]) => [-(a + x), b + yc])); });
 

@@ -45,16 +45,16 @@ self.onmessage = async ({ data: { job, paper, filter, fit } }) => {
     try {
         const kit = await ready, { build, fixed } = kit, stl = (name) => toSTL(fixed[name].pos, fixed[name].tri);
         if (job === 'start') { self.postMessage({ job, parts: driven(kit) }); return; }
-        const s = spec(paper, filter), size = `${filter}x${paper}`;
+        const s = spec(paper, filter), name = s.NAME.replace('×', 'x');
         const out = build.using(() => {
             const m = build.machine(s);
             if (job === 'preview') return { parts: { body: drawn(kit, m.body()), cap: drawn(kit, m.cap()), barrel: drawn(kit, build.turn(m.barrel(FITS.normal), 90)) } };
             const file = (q) => { const g = q.getMesh(); return toSTL(g.vertProperties, g.triVerts); };
             return { files: {
-                [`body_${size}.stl`]: file(m.body()),
-                [`barrel_${fit}_print-2_${size}.stl`]: file(m.barrel(FITS[fit])),
-                [`gear_cap_${size}.stl`]: file(build.turn(m.cap(), -90)),
-                'front_gear.stl': stl('front_gear'), 'back_gear.stl': stl('back_gear'), 'idler.stl': stl('idler'), 'crank.stl': stl('crank'),
+                [`body_${name}.stl`]: file(m.body()),
+                [`barrel_${fit}_print-2_${paper}.stl`]: file(m.barrel(FITS[fit])),
+                'gear_cap.stl': file(build.turn(m.cap(), -90)),
+                'front_gear.stl': stl('front_gear'), 'back_gear.stl': stl('back_gear'), 'transfer_gear.stl': stl('idler'), 'crank.stl': stl('crank'),
             } };
         });
         self.postMessage({ job, ...out });
