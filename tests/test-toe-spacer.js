@@ -70,13 +70,13 @@ function readSTL(file) {
             throw new Error('no download after 30 s');
         };
 
-        // Centimetres in, same foot: 10.5 x 27 cm is the size that was worn and approved.
+        // Centimetres in, same foot: 10.5 x 27 cm is the size that was tried on.
         await set('unit', 'cm');
         await set('width', '10.5');
         await set('length', '27');
         await page.click('[data-level="strong"]');
         const gaps = await Promise.all([0, 1, 2, 3].map((i) => get('gap' + i)));
-        if (gaps.join() !== '8,5,5,7') fail(`strong at 105 mm gives gaps ${gaps}, expected 8,5,5,7`);
+        if (gaps.join() !== '8.5,3,4.5,7') fail(`strong at 105 mm gives gaps ${gaps}, expected 8.5,3,4.5,7`);
         await set('unit', 'mm');
         if (await get('width') !== '105') fail(`10.5 cm became ${await get('width')} mm`);
 
@@ -91,7 +91,7 @@ function readSTL(file) {
         const both = await download();
         if (both.open) fail(`${both.name}: ${both.open} faulty edges`);
         if (both.pieces !== 2) fail(`${both.name}: ${both.pieces} pieces, expected a pair`);
-        if (Math.abs(both.size[0] - 81) > 1.5) fail(`${both.name}: ${both.size[0].toFixed(1)} mm long, expected about 81`);
+        if (Math.abs(both.size[0] - 79.1) > 1.5) fail(`${both.name}: ${both.size[0].toFixed(1)} mm long, expected about 79.1`);
         if (Math.abs(both.floor) > 1e-4) fail(`${both.name}: does not stand on the print bed`);
 
         await set('feet', 'left');

@@ -8,15 +8,16 @@ const TOE_SHARE = [0.30, 0.158, 0.1409, 0.1409, 0.1409]; // toe breadth / forefo
 // between HK's 0.173 and about 0.145 read off a photo of the first print being worn. Rest from HK.
 const WEB_Y = [0, 0.0151, -0.0103, -0.0599]; // web position relative to web 1, / foot length (HK)
 
-// Gap widths in mm, big toe to little toe. No study gives a dose. The first print (4/3/3/4) stayed on
-// and was comfortable, but barely spread the toes (Linus, 270 x 105 mm).
+// Gap widths in mm for a 105 mm wide forefoot, big toe to little toe. No study gives a tested dose, so one rule
+// for every toe: a third, two thirds or all of the way from relaxed toes to those of people who go barefoot
+// (their footprints, averaged with CT scans in which each toe is lined up with its own foot bone).
 export const LEVELS = {
-  gentle: [5, 3, 3, 4],
-  strong: [8, 5, 5, 7],
-  extra: [11, 7, 7, 9],
+  gentle: [5, 3, 3, 3.5],
+  strong: [8.5, 3, 4.5, 7],
+  extra: [12.5, 3, 7, 10.5],
 };
 
-// Six sizes by forefoot width, 5.5 mm apart. XL is the size worn and approved by Linus (strong).
+// Six sizes by forefoot width, 5.5 mm apart. XL was tested on a foot, with gaps of 8/5/5/7.
 // Foot length only sets how far the outer webs sit back; 2 mm per mm of width follows ANSUR II.
 export const SIZES = Object.fromEntries(Object.entries({ XS: 83, S: 88.5, M: 94, L: 99.5, XL: 105, XXL: 110.5 })
   .map(([name, footWidth]) => [name, { footWidth, footLength: 270 + 2 * (footWidth - 105) }]));
