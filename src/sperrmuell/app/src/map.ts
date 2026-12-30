@@ -117,13 +117,15 @@ export class SperrmuellMap {
 
   /**
    * First-time overlay setup. Called by main.ts once the initial style has
-   * loaded and the data has arrived. Subsequent theme switches replay the
-   * same setup automatically.
+   * loaded and the data has arrived. Date, search result and layer switches
+   * may have been set before that, so they are drawn here as well. Subsequent
+   * theme switches replay the same setup automatically.
    */
   setupLayers(ortsteile: OrtsteilFeature[]): void {
     this.ortsteile = ortsteile;
     this.ortsteileReady = true;
     this.buildOverlays();
+    this.restoreOverlayState();
     this.applyThemeTints();
   }
 
