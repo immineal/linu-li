@@ -32,13 +32,14 @@
         .ts-gap output { font-family: var(--font-heading); text-align: right; font-variant-numeric: tabular-nums; }
         .ts-gap select { grid-column: 2 / -1; margin: 0; padding: 0.5rem 0.6rem; }
         .ts-view .button-group { margin-top: 0.75rem; }
-        .ts-view .button-group .button { line-height: 1.3; }
+        .ts-view .button-group .button:not(.ts-printables) { line-height: 1.3; }
         /* Same button as on the rolling machine page */
         .ts-printables { flex: 1; white-space: nowrap; }
-        /* Printables' orange and logo (Simple Icons, CC0). Open Sans (OFL), cut down to this button's letters. */
-        @font-face { font-family: 'Open Sans Printables'; font-weight: 700; font-display: swap; src: url('open-sans-bold-subset.woff2') format('woff2'); }
-        .ts-printables { gap: 0.6rem; background: #fa6831; color: #fff; font-family: 'Open Sans Printables', 'Open Sans', sans-serif; font-weight: 700; font-size: 1.05rem; }
-        .ts-printables svg { width: 1.3em; height: 1.3em; fill: currentColor; }
+        /* Printables' orange and logo (Simple Icons, CC0). Onest (OFL) is the closest free font to their lettering, cut down to this button's letters and with their square dot on the i. */
+        @font-face { font-family: 'Onest Printables'; font-weight: 900; font-display: swap; src: url('onest-black-subset.woff2') format('woff2'); }
+        .ts-printables { gap: 0.4rem; min-height: 2.8rem; padding: 0 0.75rem; background: #fa6831; color: #fff; font: 900 1.5rem/1 'Onest Printables', sans-serif; }
+        .ts-printables svg { width: 1.2em; height: 1.2em; fill: currentColor; }
+        .ts-back { display: grid; margin-right: 0.35rem; font-size: 0.85rem; line-height: 1.1; text-align: right; }
         .ts-printables:hover { background: #e3551f; color: #fff; text-decoration: none; }
         .ts-levels { margin: 0 0 1rem; gap: 0.5rem; }
         .ts-levels .button { flex: 1; }
@@ -113,7 +114,7 @@
                     </select></div>
                     <div class="button-group">
                         <button type="button" class="button" id="download" data-de="STL herunterladen">Download STL</button>
-                        <a class="button ts-printables" href="https://www.printables.com/model/1990227"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.678 4.8 12 9.6v9.6l8.322-4.8V4.8L12 0ZM12 19.2l-8.322-4.8V24Z"/></svg><span data-de="Zurück zu Printables">Back to Printables</span></a>
+                        <a class="button ts-printables" href="https://www.printables.com/model/1990227"><span class="ts-back"><span data-de="Zurück">Back</span> <span data-de="zu">to</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.678 4.8 12 9.6v9.6l8.322-4.8V4.8L12 0ZM12 19.2l-8.322-4.8V24Z"/></svg><span>Printables</span></a>
                     </div>
                     <p class="ts-error" id="message" role="status"></p>
                 </div>
