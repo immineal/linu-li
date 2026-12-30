@@ -85,17 +85,19 @@ function check(name, stl, size, pieces = 1) {
             await new Promise((r) => setTimeout(r, 1500));
             const label = () => page.$eval('#' + button, (b) => b.innerText.trim());
             if (await label() !== 'Downloading…') fail(`#${button} stops saying Downloading… before the file shows`);
+            const free = await page.$eval('#' + button, (b) => !b.disabled && getComputedStyle(b).pointerEvents !== 'none');
+            if (!free) fail(`#${button} takes no second download while it says Downloading…`);
             await page.evaluate(() => window.dispatchEvent(new Event('blur')));
             await new Promise((r) => setTimeout(r, 100));
             if (await label() === 'Downloading…') fail(`#${button} still says Downloading… once the file shows`);
         };
 
-        // [filter, paper, body, cap, tucker, barrel height], measured on the CAD model
+        // [filter, paper, body, cap, barrel height], measured on the CAD model
         const sizes = [
-            [6, 70, [80.4, 29.6, 33.0], [34.6, 32.8, 16.6], [79.4, 32.6, 2.0], 73.6],
-            [9, 110, [120.4, 32.6, 36.3], [37.9, 35.8, 16.6], [119.4, 34.4, 2.0], 113.6],
+            [6, 70, [80.4, 31.6, 35.2], [36.8, 34.8, 16.6], 73.6],
+            [9, 110, [120.4, 32.6, 36.3], [37.9, 35.8, 16.6], 113.6],
         ];
-        for (const [filter, paper, body, cap, tucker, barrel] of sizes) {
+        for (const [filter, paper, body, cap, barrel] of sizes) {
             await set('filterSlide', String(filter));
             await set('paper', String(paper));
             await set('fit', filter === 6 ? 'normal' : 'loose');
@@ -107,9 +109,10 @@ function check(name, stl, size, pieces = 1) {
             if (got.name !== `rolling-machine_${id}.zip`) fail(`downloaded ${got.name}`);
             const zip = await JSZip.loadAsync(got.data), names = Object.keys(zip.files).sort();
             const want = {
-                [`body_${id}.stl`]: body, [`gear_cap_${id}.stl`]: cap, [`tucker_${id}.stl`]: tucker,
-                [`barrel_${filter === 6 ? 'normal' : 'loose'}_print-2_${id}.stl`]: [8, 8, barrel],
-                'front_gear.stl': null, 'back_gear.stl': null, 'idler.stl': null, 'crank.stl': null,
+                // one body for every filter up to 8 mm
+                [`body_${filter > 8 ? id : paper}.stl`]: body, 'gear_cap.stl': cap,
+                [`barrel_${filter === 6 ? 'normal' : 'loose'}_print-2_${paper}.stl`]: [8, 8, barrel],
+                'front_gear.stl': null, 'back_gear.stl': null, 'transfer_gear.stl': null, 'crank.stl': null,
             };
             if (names.join() !== [...Object.keys(want), 'belt.pdf'].sort().join()) fail(`${got.name} holds ${names.join(', ')}`);
             for (const [name, size] of Object.entries(want)) if (zip.files[name]) check(name, await zip.files[name].async('nodebuffer'), size);
@@ -120,6 +123,13 @@ function check(name, stl, size, pieces = 1) {
         const test = await download('fitTest');
         await dialog('fitTest');
         check(test.name, test.data, null, 2);
+
+        // A second download during the first one's label keeps the label for itself.
+        await page.click('#fitTest');
+        await new Promise((r) => setTimeout(r, 2500));
+        await page.click('#fitTest');
+        await new Promise((r) => setTimeout(r, 3500));
+        if (await page.$eval('#fitTest', (b) => b.innerText.trim()) !== 'Downloading…') fail('the first download takes the label from the second');
 
         await set('size', '5.3 × 70');
         if (await get('filter') !== '5.3' || await get('paper') !== '70') fail('picking a size does not set it');

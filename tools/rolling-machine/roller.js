@@ -1,5 +1,5 @@
 // The parts of the rolling machine that depend on the paper and the filter:
-// body, gear cap, barrels and paper tool. A port of the CAD model (build123d),
+// body, gear cap and barrels. A port of the CAD model (build123d),
 // checked against it. The gears, the idler and the crank are the same for
 // every size and come from parts.bin.
 //
@@ -31,24 +31,24 @@ const U_CAP = [15.9, 18.5], CAP_OUT = 1.6, CAP_LIP = 2.6, CAP_IN = 1, CAP_FIT = 
 const POST_D = 4, POST_HOLE = 4.25;
 const RIDGE = 0.35, RIDGE_Y = [9.45, 10.95];
 const TONGUE_Y = [6.4, 20.6], TONGUE_W = 6, TONGUE_T = 1.5, SLIT = 0.8, NUB_Y = 8.6, NUB_PRESS = 0.7;
-const TUCK_T = 0.8;
 
 /** Everything that follows from the paper's length and the filter's diameter. */
 export function spec(paper, filter) {
     const s = { paper, filter };
     s.GAP_X = paper + 1.2;
     s.ROLLER_L = s.GAP_X - 2 * END;
-    s.OPEN_Y = max(15, filter + 9);
+    // Body and cap are made for this filter, so one of each does for every size up to 8 mm. The belt alone sets the size.
+    const room = max(8, filter);
+    s.OPEN_Y = room + 9;
     s.TRACK = [[C, 0], [10, 0], [11, 1.6], [11.6, 1.9], [s.OPEN_Y, -1.5]];
-    s.POCKET_Z = -sqrt((ROLLER_R + filter / 2 + BELT_T) ** 2 - C_LOADED ** 2 / 4);
-    s.CRADLE = r1(s.POCKET_Z - filter / 2 - 2 * BELT_T - 0.94);
+    s.CRADLE = r1(-sqrt((ROLLER_R + room / 2 + BELT_T) ** 2 - C_LOADED ** 2 / 4) - room / 2 - 2 * BELT_T - 0.94);
     s.AXIS_Z = max(24.6, r1(14.8 - s.CRADLE));
+    s.NAME = room > 8 ? `${filter}×${paper}` : `${paper}`;
     s.BODY_L = s.GAP_X + 2 * CHEEK_T;
     s.FLOOR = s.AXIS_Z + s.CRADLE;
     s.Y_BACK = -7.4; s.Y_FRONT = s.OPEN_Y + 7.2;
     s.TOP_Z = s.AXIS_Z + 8.4;
     s.BACK_Z = s.AXIS_Z + 2.4; s.FRONT_Z = s.AXIS_Z - 1.4;
-    s.TUCK_Z = r1(s.POCKET_Z - 0.44);
     s.BELT_W = paper + 0.5;
     const loop = loopLength(filter);
     s.BELT_L = Math.round(loop - PI * BELT_T + 8.8);
@@ -196,8 +196,8 @@ export function builders({ Manifold, CrossSection }, glyphs) {
             const count = Math.floor((s.Y_FRONT - s.Y_BACK) / 2.4 + 1e-9), panel = along(above(grown(-3), 3), x1 - 0.5, x1 + 1);
             const reeds = Array.from({ length: count }, (_, i) => cs(circle(x1 + 0.8, yc + (i - (count - 1) / 2) * 2.4, 1.3, 48)));
 
-            // the size, on the underside
-            const text = `${s.filter}×${s.paper}`, width = [...text].reduce((a, c) => a + glyphs[c].w, 0);
+            // its name, on the underside
+            const text = s.NAME, width = [...text].reduce((a, c) => a + glyphs[c].w, 0);
             let pen = -width / 2;
             const label = [...text].flatMap((c) => { const x = pen; pen += glyphs[c].w; return glyphs[c].p.map((l) => l.map(([a, b]) => [-(a + x), b + yc])); });
 
@@ -228,7 +228,7 @@ export function builders({ Manifold, CrossSection }, glyphs) {
             const post = sum(cone(a, r - 0.6, a + 0.6, r), cone(a + 0.6, r, w0 + 0.5, r), cone(w0 - 0.35, 3.2, w0 + 0.5, 3.2));
             c = cut(sum(c, ...snaps(), move(post, 0, iy, iz)),
                 bar(disc(0, z, BOSS_D / 2 + 0.15), w0 - 1, w1 + 1),
-                // the paper tool's shoulder rests in this notch; a coin's edge lifts the cap off
+                // a coin's edge in this notch lifts the cap off
                 move(keep(Manifold.cube([CAP_LIP + 0.01, 7, 2 * CAP_OUT], true)), dx(lip + CAP_LIP / 2), 4.5, s.TOP_Z + CAP_OUT));
             // the tongue: free at its bearing end, thinner than the wall, with a nub that reaches the front roller's end
             const [ta, tb] = TONGUE_Y, h = TONGUE_W / 2, q = SLIT, tongue = cs(rect(ta, z - h, tb, z + h));
@@ -260,16 +260,7 @@ export function builders({ Manifold, CrossSection }, glyphs) {
             return cut(sum(whole, cyl(PIN_L + 0.6, r, r, H - 1), cyl(0.4, r, r - 0.4, tip - 0.4)),
                 up(hex(w), deep + 1, -H - 1), taper(w + 0.4, 0.2, w, -H), taper(w, w / 2 - 0.2, 0.4, -H + deep));
         }
-
-        /** Flat, as printed; the filter goes under the short side of the blade. */
-        function tool() {
-            const drop = s.TOP_Z - (s.AXIS_Z + s.TUCK_Z), x0 = -s.paper / 2 + FILTER_L + 1.2, x1 = g - 0.8, L = s.BODY_L;
-            const box = (xa, ya, xb, yb, r) => cs(rounded([[xa, ya, r], [xb, ya, r], [xb, yb, r], [xa, yb, r]]));
-            const wide = (w, ya, yb, r) => box(-w / 2, ya, w / 2, yb, r);
-            return sum(up(add2(box(x0, -drop, x1, 4, 1.2), wide(L - 1, 0, 18, 4), wide(L - 1, 0, 6, 0)), TUCK_T),
-                up(add2(wide(L - 9, 12.5, 16.5, 1.9), cs(circle(-s.paper / 2 + FILTER_L / 2, 7, 3))), TUCK_T + 1.2));
-        }
-        return { body, cap, barrel, tool };
+        return { body, cap, barrel };
     }
 
     /** Runs a job and frees everything it made on the way. */
