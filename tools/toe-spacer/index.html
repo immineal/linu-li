@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<!-- unlisted: works like any other tool, but is kept off the front page, the
+     sitemap and search engines. The link is given out with the 3D files. -->
+<html lang="en" data-status="unlisted">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title data-de="Zehenspreizer nach Maß | Linus Linhof">Toe Spacer to Measure | Linus Linhof</title>
+    <link rel="stylesheet" href="../../assets/css/style.css">
+    <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+    <style>
+        .ts-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; align-items: start; }
+        .ts-view { position: sticky; top: calc(var(--header-height) + 1rem); }
+        @media (max-width: 768px) {
+            .ts-grid { grid-template-columns: minmax(0, 1fr); }
+            .ts-view { position: static; }
+        }
+        .ts-stage { position: relative; background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+        .ts-stage canvas { display: block; width: 100%; height: 340px; cursor: grab; touch-action: pan-y; }
+        .ts-stage canvas:active { cursor: grabbing; }
+        .ts-foot { position: absolute; left: 0.8rem; bottom: 0.6rem; margin: 0; font-size: 0.85rem; font-weight: 400; cursor: pointer; }
+        .ts-foot[hidden] { display: none; }
+        .ts-foot input { width: auto; margin: 0 0.3rem 0 0; vertical-align: middle; accent-color: var(--accent); }
+        .ts-credit { font-size: 0.8rem; color: var(--ink-secondary); margin: 0; }
+        .ts-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+        .ts-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; }
+        .ts-gap { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 4.5rem; gap: 0.75rem; align-items: center; }
+        .ts-gap label { margin: 0; font-weight: 400; }
+        .ts-gap input[type=number] { margin: 0; padding: 0.35rem 0.4rem; text-align: right; font-family: var(--font-heading); font-size: 0.95rem; }
+        .ts-gap output { font-family: var(--font-heading); text-align: right; font-variant-numeric: tabular-nums; }
+        .ts-levels { margin: 0 0 1rem; gap: 0.5rem; }
+        @media (max-width: 768px) {
+            /* The site stacks button groups on phones; these three belong side by side. */
+            .button-group.ts-levels { flex-direction: row; flex-wrap: nowrap; }
+            .button-group.ts-levels .button { flex: 1; width: auto; padding: 0.6rem 0.4rem; }
+            .ts-gap { grid-template-columns: 7.2rem minmax(0, 1fr) 4rem; }
+        }
+        .button.ts-on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+        .ts-note { font-size: 0.9rem; color: var(--ink-secondary); margin-bottom: 1.25rem; }
+        .ts-block { margin-bottom: 2rem; }
+        .ts-block h2 { font-size: 1.25rem; margin-bottom: 0.75rem; }
+        details { margin-bottom: 1.25rem; }
+        summary { cursor: pointer; font-family: var(--font-heading); font-size: 0.9rem; margin-bottom: 0.75rem; }
+        :is(input, summary, button, canvas):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .ts-error { color: var(--accent); font-size: 0.9rem; min-height: 1.5em; margin: 0.75rem 0 0; }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="container">
+            <div class="tool-header">
+                <h1 data-de="Zehenspreizer nach Maß">Toe Spacer to Measure</h1>
+                <p data-de="Zwei Maße eingeben, Datei herunterladen, in PETG drucken.">Enter two measurements, download the file, print it in PETG.</p>
+            </div>
+
+            <div class="card ts-grid">
+                <div>
+                    <div class="ts-block">
+                        <h2 data-de="Dein Fuß">Your foot</h2>
+                        <p class="ts-note" data-de="Stell dich auf ein Blatt Papier. Markiere Ferse und längsten Zeh, dann die breiteste Stelle des Vorfußes links und rechts. Miss die Abstände.">Stand on a sheet of paper. Mark your heel and longest toe, then both sides of the widest part of your forefoot. Measure between the marks.</p>
+                        <div class="ts-gap"><label for="width" data-de="Vorfußbreite">Forefoot width</label><input type="range" id="widthSlide" min="70" max="130" step="0.5" aria-label="Forefoot width" data-de-attr="aria-label:Vorfußbreite"><input type="number" id="width" inputmode="decimal" step="any"></div>
+                        <div class="ts-gap"><label for="length" data-de="Fußlänge">Foot length</label><input type="range" id="lengthSlide" min="200" max="330" step="1" aria-label="Foot length" data-de-attr="aria-label:Fußlänge"><input type="number" id="length" inputmode="decimal" step="any"></div>
+                        <div class="ts-row" style="margin-top: 1rem">
+                            <div>
+                                <label for="unit" data-de="Einheit">Unit</label>
+                                <select id="unit" data-save>
+                                    <option value="mm">mm</option>
+                                    <option value="cm">cm</option>
+                                    <option value="in" data-de="Zoll">inches</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="size" data-de="Oder Größe wählen">Or pick a size</label>
+                                <select id="size"></select>
+                            </div>
+                        </div>
+                        <details>
+                            <summary data-de="Schmale oder breite Zehen? (optional)">Narrow or wide toes? (optional)</summary>
+                            <p class="ts-note" data-de="Miss die breiteste Stelle dieser Zehen. Leere Felder werden aus der Vorfußbreite geschätzt.">Measure these toes at their widest. Anything left blank is estimated from your forefoot width.</p>
+                            <div class="ts-three">
+                                <div><label for="toe2" data-de="2. Zeh">2nd toe</label><input type="number" id="toe2" inputmode="decimal" step="any"></div>
+                                <div><label for="toe3" data-de="3. Zeh">3rd toe</label><input type="number" id="toe3" inputmode="decimal" step="any"></div>
+                                <div><label for="toe4" data-de="4. Zeh">4th toe</label><input type="number" id="toe4" inputmode="decimal" step="any"></div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <div class="ts-block">
+                        <h2 data-de="Abstand zwischen den Zehen">Space between your toes</h2>
+                        <div class="button-group ts-levels" id="levels">
+                            <button type="button" class="button sm outline" data-level="gentle" data-de="Sanft">Gentle</button>
+                            <button type="button" class="button sm outline" data-level="strong" data-de="Stark">Strong</button>
+                            <button type="button" class="button sm outline" data-level="extra" data-de="Extra stark">Extra strong</button>
+                        </div>
+                        <div class="ts-gap"><label for="gap0" data-de="Großer / 2. Zeh">Big / 2nd toe</label><input type="range" id="gap0" min="2" max="25" step="0.5"><output for="gap0"></output></div>
+                        <div class="ts-gap"><label for="gap1" data-de="2. / 3. Zeh">2nd / 3rd toe</label><input type="range" id="gap1" min="2" max="25" step="0.5"><output for="gap1"></output></div>
+                        <div class="ts-gap"><label for="gap2" data-de="3. / 4. Zeh">3rd / 4th toe</label><input type="range" id="gap2" min="2" max="25" step="0.5"><output for="gap2"></output></div>
+                        <div class="ts-gap"><label for="gap3" data-de="4. / kleiner Zeh">4th / little toe</label><input type="range" id="gap3" min="2" max="25" step="0.5"><output for="gap3"></output></div>
+                    </div>
+                </div>
+
+                <div class="ts-view">
+                    <div class="ts-stage">
+                        <canvas id="view" tabindex="0" role="img" aria-label="3D preview of the right piece on a foot. Drag or use the arrow keys to turn it." data-de-attr="aria-label:3D-Vorschau des rechten Teils an einem Fuß. Zum Drehen ziehen oder Pfeiltasten benutzen."></canvas>
+                        <label class="ts-foot" id="footSwitch" hidden><input type="checkbox" id="showFoot" checked> <span data-de="Fuß zeigen">Show foot</span></label>
+                    </div>
+                    <div class="button-group" style="align-items: center">
+                        <select id="feet" data-save style="width: auto; margin: 0" aria-label="Which foot" data-de-attr="aria-label:Welcher Fuß">
+                            <option value="both" data-de="Beide Füße">Both feet</option>
+                            <option value="right" data-de="Nur rechts">Right only</option>
+                            <option value="left" data-de="Nur links">Left only</option>
+                        </select>
+                        <button type="button" class="button" id="download" data-de="STL herunterladen">Download STL</button>
+                    </div>
+                    <p class="ts-error" id="message" role="status"></p>
+                    <p class="ts-note" data-de="Drucken: PETG, 0,2 mm Schichten, 3 Wände, 15 % Füllung, ohne Stützen, flach wie geladen.">Printing: PETG, 0.2 mm layers, 3 walls, 15% infill, no supports, flat as it loads.</p>
+                    <p class="ts-note" data-de="Für gesunde Füße von Erwachsenen. Fang mit kurzen Zeiten an, lauf nicht damit und nimm sie ab, wenn etwas schmerzt oder taub wird. Bei Diabetes, schlechter Durchblutung oder tauben Füßen vorher ärztlich fragen.">For healthy adult feet. Start with short sessions, don't walk in them, and take them off if anything hurts or goes numb. If you have diabetes, poor circulation or numb feet, ask a doctor first.</p>
+                    <p class="ts-credit"><span data-de="Fußform nach dem Mittelwert aus">Foot shape based on the mean of</span> <a href="https://doi.org/10.5281/zenodo.13303119">Foot-statistical-shape-models</a> (2024), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <span data-de="verändert.">changed.</span></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../../assets/js/i18n.js"></script>
+    <script src="../../assets/js/layout.js"></script>
+    <script type="module">
+        import { SIZES, gapsFor, layout } from './spacer.js';
+        import { loadFoot } from './foot.js';
+
+        const $ = (id) => document.getElementById(id);
+        const t = window.LL_I18N.t;
+        const MM = { mm: 1, cm: 10, in: 25.4 };
+        // What a measurement may be before it is more likely a wrong unit than a foot.
+        const LIMITS = { width: [60, 140], length: [170, 340], toe2: [8, 32], toe3: [8, 32], toe4: [8, 32] };
+        const gapInputs = [0, 1, 2, 3].map((i) => $('gap' + i));
+        let level = 'strong';
+
+        /* ---- values in mm; the fields show the chosen unit ---- */
+        const mm = { width: SIZES.L.footWidth, length: SIZES.L.footLength, toe2: null, toe3: null, toe4: null };
+        const show = (key) => {
+            const v = mm[key], unit = $('unit').value;
+            $(key).value = v == null ? '' : +(v / MM[unit]).toFixed(unit === 'mm' ? 1 : 2);
+        };
+        // The sliders always work in millimetres; only the number beside them has a unit.
+        const slide = (key) => { $(key + 'Slide').value = mm[key] ?? 0; };
+        const okay = (key) => {
+            const v = mm[key], [lo, hi] = LIMITS[key];
+            return v == null ? key.startsWith('toe') : v >= lo && v <= hi;
+        };
+
+        $('size').add(new Option('–', ''));
+        for (const [name, s] of Object.entries(SIZES)) $('size').add(new Option(`${name} (${Math.round(s.footWidth)} mm)`, name));
+
+        function applyLevel() {
+            if (level && okay('width')) gapsFor(level, mm.width).forEach((g, i) => { gapInputs[i].value = g; });
+            for (const b of $('levels').children) {
+                b.classList.toggle('ts-on', b.dataset.level === level);
+                b.setAttribute('aria-pressed', b.dataset.level === level);
+            }
+        }
+
+        const params = () => ({
+            footWidth: mm.width, footLength: mm.length,
+            gaps: gapInputs.map((g) => +g.value),
+            middleToes: [mm.toe2, mm.toe3, mm.toe4],
+        });
+
+        /* ---- worker: previews replace each other, only the newest counts ---- */
+        const worker = new Worker('./worker.js', { type: 'module' });
+        let busy = false, queued = false, saving = null, meshing = null, pause = 0;
+        const number = new Intl.NumberFormat(window.LL_I18N.lang);
+        function refresh() {
+            for (const g of gapInputs) g.parentElement.querySelector('output').textContent =
+                number.format(+g.value) + ' mm';
+            const wrong = Object.keys(LIMITS).filter((k) => !okay(k));
+            for (const k of Object.keys(LIMITS)) $(k).setAttribute('aria-invalid', wrong.includes(k));
+            $('download').disabled = wrong.length > 0 || saving !== null;
+            $('message').textContent = wrong.length
+                ? t('That measurement does not look like an adult foot. Is the unit right?',
+                    'Dieses Maß passt nicht zu einem Erwachsenenfuß. Stimmt die Einheit?')
+                : '';
+            if (wrong.length) return;
+            // The picture follows at once by stretching the last exact shape; the
+            // exact one takes a moment to build and is only made once the hand rests.
+            view.pose(params());
+            clearTimeout(pause);
+            pause = setTimeout(build, 120);
+        }
+        function build() {
+            if (busy) { queued = true; return; }
+            busy = true;
+            meshing = params();
+            worker.postMessage({ id: 'preview', job: 'preview', params: meshing });
+        }
+        worker.onmessage = ({ data }) => {
+            if (data.id === 'preview') {
+                busy = false;
+                if (data.positions) view.load(data, layout(meshing));
+                if (queued) { queued = false; build(); }
+                return;
+            }
+            const name = saving;
+            saving = null;
+            refresh();
+            if (data.error) {
+                $('message').textContent = t('This shape could not be built. Change a value slightly and try again.',
+                    'Diese Form ließ sich nicht erzeugen. Ändere einen Wert leicht und versuch es noch einmal.');
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([data.stl], { type: 'model/stl' }));
+            a.download = name;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        };
+        worker.onerror = () => {
+            $('message').textContent = t('Your browser is too old for this page.', 'Dein Browser ist zu alt für diese Seite.');
+        };
+
+        /* ---- events ---- */
+        for (const key of Object.keys(LIMITS)) $(key).addEventListener('input', () => {
+            const v = parseFloat($(key).value);
+            mm[key] = Number.isFinite(v) ? v * MM[$('unit').value] : null;
+            if (key === 'width' || key === 'length') { $('size').value = ''; slide(key); }
+            if (key === 'width') applyLevel();
+            refresh();
+        });
+        for (const key of ['width', 'length']) $(key + 'Slide').addEventListener('input', () => {
+            mm[key] = +$(key + 'Slide').value;
+            $('size').value = '';
+            show(key);
+            if (key === 'width') applyLevel();
+            refresh();
+        });
+        $('unit').addEventListener('change', () => Object.keys(LIMITS).forEach(show));
+        $('size').addEventListener('change', () => {
+            const s = SIZES[$('size').value];
+            if (!s) return;
+            mm.width = s.footWidth; mm.length = s.footLength;
+            show('width'); show('length'); slide('width'); slide('length'); applyLevel(); refresh();
+        });
+        $('levels').addEventListener('click', (e) => {
+            if (!e.target.dataset.level) return;
+            level = e.target.dataset.level;
+            applyLevel(); refresh();
+        });
+        for (const g of gapInputs) g.addEventListener('input', () => { level = null; applyLevel(); refresh(); });
+        $('download').addEventListener('click', () => {
+            const p = params(), feet = $('feet').value;
+            saving = `toe-spacer_${Math.round(p.footLength)}x${Math.round(p.footWidth)}_${p.gaps.join('-')}_${feet}.stl`;
+            refresh();
+            $('message').textContent = t('Building the file…', 'Datei wird erzeugt …');
+            worker.postMessage({ id: 'save', job: 'save', params: p, feet });
+        });
+
+        /* ---- a small WebGL view, so the page needs no 3D library ---- */
+        const view = (() => {
+            const canvas = $('view');
+            const gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
+            if (!gl) return { load() {}, pose() {}, setFoot() {}, showFoot() {} };
+            const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+            const prog = gl.createProgram();
+            gl.attachShader(prog, shader(gl.VERTEX_SHADER, `#version 300 es
+                layout(location = 0) in vec3 p; layout(location = 1) in vec3 n; layout(location = 2) in vec4 k;
+                uniform mat3 r; uniform vec3 c; uniform vec2 s; centroid out vec3 v; out vec4 col;
+                uniform float from[8], to[8]; uniform vec2 grow; uniform bool warp;
+                void main() {
+                    vec3 e = p, f = n;
+                    if (warp) {
+                        // Between the edges of the posts everything moves in straight proportion.
+                        int i = 0; while (i < 6 && p.x > from[i + 1]) i++;
+                        float m = (to[i + 1] - to[i]) / (from[i + 1] - from[i]);
+                        if (p.x < from[0]) { e.x = p.x - from[0] + to[0]; }
+                        else if (p.x > from[7]) { e.x = p.x - from[7] + to[7]; }
+                        else { e.x = to[i] + (p.x - from[i]) * m; f.x /= m; }
+                        e.y = 2.0 + (p.y - 2.0) * grow.x;
+                        if (p.z > BASE) e.z = BASE + (p.z - BASE) * grow.y;
+                    }
+                    vec3 q = r * (e - c); v = r * f; col = k; gl_Position = vec4(q.xy * s, -q.z * 0.002, 1.0); }`.replaceAll('BASE', '5.7')));
+            gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `#version 300 es
+                precision highp float; centroid in vec3 v; in vec4 col; uniform float gloss; out vec4 o;
+                void main() {
+                    vec3 n = normalize(v), l = normalize(vec3(-0.45, 0.65, 0.75));
+                    float d = 0.5 + 0.5 * dot(n, l), h = pow(max(dot(n, normalize(l + vec3(0, 0, 1))), 0.0), 40.0);
+                    // col.a is 0 on the edge of a nail, so the outline stays sharp between vertices.
+                    float w = max(fwidth(col.a), 0.02), nail = smoothstep(-w, w, col.a);
+                    vec3 c = col.rgb * mix(vec3(1.0), vec3(1.05, 1.13, 1.16), nail);
+                    o = vec4(c * (0.35 + 0.75 * d) + (gloss + 0.14 * nail) * h, 1.0);
+                }`));
+            gl.linkProgram(prog); gl.useProgram(prog); gl.enable(gl.DEPTH_TEST);
+            // Looked up once: asking the driver on every frame stalls it.
+            const U = Object.fromEntries(['r', 'c', 's', 'from', 'to', 'grow', 'warp', 'gloss'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+            const part = () => ({ vao: gl.createVertexArray(), p: gl.createBuffer(), n: gl.createBuffer(), k: gl.createBuffer(), i: gl.createBuffer(), count: 0 });
+            const parts = { spacer: part(), foot: part() };
+            let foot = null, made = null, posed = null, stale = false, size = [0, 0], yaw = Math.PI + 0.35, tilt = 0.8, frame = 0, withFoot = true;
+            const edges = (l) => l.divX.flatMap((x, i) => [x - l.p.gaps[i] / 2, x + l.p.gaps[i] / 2]);
+            const upload = (m, at, buf, data, width, use) => {
+                gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+                if (m.count && use === gl.DYNAMIC_DRAW) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); return; }
+                gl.bufferData(gl.ARRAY_BUFFER, data, use);
+                gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, width, gl.FLOAT, false, 0, 0);
+            };
+            const draw = () => {
+                frame = 0;
+                const [w, h] = size;
+                if (!made || !w) return;
+                const dpr = Math.min(devicePixelRatio || 1, 2);
+                if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+                const now = layout(posed), was = made.layout, from = edges(was), to = edges(now);
+                const lo = made.lo[0] - from[0] + to[0], hi = made.hi[0] - from[7] + to[7];
+                const grow = [now.p.depth / was.p.depth, (now.divH[0] - now.p.base) / (was.divH[0] - was.p.base)];
+                const centre = [(lo + hi) / 2, (made.lo[1] + made.hi[1]) / 2, (made.lo[2] + made.hi[2]) / 2], span = hi - lo;
+                if (foot && withFoot && stale) {
+                    const f = foot.shape(posed), m = parts.foot;
+                    upload(m, 0, m.p, f.positions, 3, gl.DYNAMIC_DRAW); upload(m, 1, m.n, f.normals, 3, gl.DYNAMIC_DRAW);
+                    m.count = f.indices.length; stale = false;
+                }
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+                const [a, b, c, d] = [Math.cos(yaw), Math.sin(yaw), Math.cos(tilt), Math.sin(tilt)];
+                // Column-major: turn about the upright axis, then tilt towards the viewer.
+                gl.uniformMatrix3fv(U.r, false, [a, b * c, -b * d, -b, a * c, -a * d, 0, d, c]);
+                gl.uniform3fv(U.c, centre);
+                gl.uniform1fv(U.from, from); gl.uniform1fv(U.to, to); gl.uniform2fv(U.grow, grow);
+                const footOn = withFoot && parts.foot.count > 0;
+                // With the foot, leave room for the toes; the heel may run out of the picture.
+                const k = 1.72 / (footOn ? span + 62 : span) * Math.min(1.25, Math.max(1, h / w));
+                gl.uniform2f(U.s, k, k * w / h);
+                for (const m of footOn ? [parts.spacer, parts.foot] : [parts.spacer]) {
+                    if (!m.count) continue;
+                    gl.bindVertexArray(m.vao);
+                    gl.uniform1i(U.warp, m === parts.spacer);
+                    gl.uniform1f(U.gloss, m === parts.foot ? 0.08 : 0.28);
+                    gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
+                }
+            };
+            const ask = () => { frame ||= requestAnimationFrame(draw); };
+            let drag = null;
+            canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+            canvas.addEventListener('pointermove', (e) => {
+                if (!drag) return;
+                yaw += (e.clientX - drag[0]) * 0.01;
+                tilt = Math.max(-0.4, Math.min(3.0, tilt - (e.clientY - drag[1]) * 0.01));
+                drag = [e.clientX, e.clientY]; ask();
+            });
+            for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { drag = null; });
+            canvas.addEventListener('keydown', (e) => {
+                const step = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, 0.15], ArrowDown: [0, -0.15] }[e.key];
+                if (!step) return;
+                e.preventDefault(); yaw += step[0]; tilt = Math.max(-0.4, Math.min(3.0, tilt + step[1])); ask();
+            });
+            new ResizeObserver(([e]) => { size = [e.contentRect.width, e.contentRect.height]; ask(); }).observe(canvas);
+            const corners = (m, indices) => {
+                gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+            };
+            return {
+                showFoot(on) { withFoot = on; ask(); },
+                /** Show these measurements from the next frame on. */
+                pose(params) { posed = params; stale = true; ask(); },
+                setFoot(f) {
+                    foot = f; stale = true;
+                    corners(parts.foot, f.indices); upload(parts.foot, 2, parts.foot.k, f.colours, 4, gl.STATIC_DRAW);
+                    ask();
+                },
+                /** An exact shape has been built, for the measurements in this layout. */
+                load({ positions, normals, indices, lo, hi }, l) {
+                    const m = parts.spacer;
+                    upload(m, 0, m.p, positions, 3, gl.STATIC_DRAW); upload(m, 1, m.n, normals, 3, gl.STATIC_DRAW);
+                    corners(m, indices); gl.vertexAttrib4f(2, 0.184, 0.427, 0.710, -1);
+                    m.count = indices.length; made = { layout: l, lo, hi }; ask();
+                },
+            };
+        })();
+
+        // Without the foot the page still does its job, so a failed download only hides the switch.
+        loadFoot('./foot.bin').then((f) => {
+            view.setFoot(f);
+            $('footSwitch').hidden = false;
+        }).catch(() => {});
+        $('showFoot').addEventListener('change', () => view.showFoot($('showFoot').checked));
+
+        // The site restores remembered dropdowns when the page has loaded.
+        const start = () => { Object.keys(LIMITS).forEach(show); slide('width'); slide('length'); $('size').value = 'L'; applyLevel(); refresh(); };
+        if (document.readyState === 'complete') start(); else addEventListener('load', start);
+    </script>
+</body>
+</html>

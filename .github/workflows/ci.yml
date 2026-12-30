@@ -86,6 +86,7 @@ jobs:
               tests/test-sprache.js|\
               tests/test-buehnenbild-zoom.js|\
               tests/test-buehnenbild-drucken.js|\
+              tests/test-toe-spacer.js|\
               tests/test-sperrmuell-karte.js)
                 echo "[SKIP] $f (Puppeteer — runs in puppeteer job)"; continue ;;
             esac
@@ -195,6 +196,7 @@ jobs:
           run_test "tests/test-diff-checker-invalid-json.js"
           run_test "tests/test-pdf-compressor-browser.js"
           run_test "tests/test-timestamp-button.js"
+          run_test "tests/test-toe-spacer.js"
           run_test "tests/test-pdf-watermarker.js"
           run_test "tools/social-cropper/social-cropper.spec.js"
           run_test "tests/test-diff-checker-xss.js"
