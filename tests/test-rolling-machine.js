@@ -71,6 +71,10 @@ function check(name, stl, size, pieces = 1) {
             const before = new Set(fs.readdirSync(dir));
             await page.waitForFunction((b) => !document.getElementById(b).disabled, { timeout: 30000 }, button);
             await page.click('#' + button);
+            if (button === 'download') {
+                const label = await page.$eval('#download', (b) => b.innerText.trim());
+                if (label !== 'Downloading…') fail(`while building, the button says "${label}"`);
+            }
             for (let i = 0; i < 300; i++) {
                 const f = fs.readdirSync(dir).find((x) => !before.has(x) && /\.(zip|stl)$/.test(x));
                 if (f) return { name: f, data: fs.readFileSync(path.join(dir, f)) };
@@ -109,6 +113,8 @@ function check(name, stl, size, pieces = 1) {
 
         await set('size', '5.3 × 70');
         if (await get('filter') !== '5.3' || await get('paper') !== '70') fail('picking a size does not set it');
+
+        await page.waitForFunction(() => document.getElementById('download').innerText.trim() === 'Download parts', { timeout: 5000 });
 
         // A size nobody can print a machine for stops the download and says so.
         await set('paper', '7');

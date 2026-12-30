@@ -29,6 +29,11 @@
         .rm-error { color: var(--accent); font-size: 0.9rem; margin: 0.75rem 0 0; }
         .rm-grid .button-group { margin-top: 0; }
         .rm-grid .button-group .button:not(.rm-printables) { flex-grow: 1; padding-inline: 0.9rem; line-height: 1.3; }
+        /* Both labels share one cell, so the button keeps its width. */
+        #download { display: inline-grid; place-items: center; }
+        #download span { grid-area: 1 / 1; }
+        #download.busy { opacity: 0.85; }
+        #download:not(.busy) span:last-child, #download.busy span:first-child { visibility: hidden; }
         /* Both reach the right edge of their column. */
         .rm-printables, #fitTest { flex: 999 0 auto; white-space: nowrap; }
         /* Printables' orange and logo (Simple Icons, CC0). Onest (OFL) is the closest free font to their lettering, cut down to this button's letters and with their square dot on the i. */
@@ -79,7 +84,7 @@
                         <canvas id="view" tabindex="0" role="img" aria-label="3D preview of the machine. Drag or use the arrow keys to turn it." data-de-attr="aria-label:3D-Vorschau der Maschine. Zum Drehen ziehen oder Pfeiltasten benutzen."></canvas>
                     </div>
                     <div class="button-group">
-                        <button type="button" class="button" id="download" disabled data-de="Teile herunterladen">Download parts</button>
+                        <button type="button" class="button" id="download" disabled><span data-de="Teile herunterladen">Download parts</span><span data-de="Wird geladen…">Downloading…</span></button>
                         <a class="button rm-printables" href="https://www.printables.com/model/1989468"><span class="rm-back" data-de="zurück zu">back to</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.678 4.8 12 9.6v9.6l8.322-4.8V4.8L12 0ZM12 19.2l-8.322-4.8V24Z"/></svg><span>Printables</span></a>
                     </div>
                     <p class="rm-error" id="message" role="status"></p>
@@ -155,9 +160,11 @@
                 a.download = `rolling-machine_${job.filter}x${job.paper}.zip`;
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-                say();
+                // The browser takes a moment to show the file.
+                await new Promise((r) => setTimeout(r, 800));
             } catch { failed(); }
             saving = null;
+            $('download').classList.remove('busy');
             buttons();
         };
         worker.onerror = () => say('Your browser is too old for this page.', 'Dein Browser ist zu alt für diese Seite.');
@@ -174,8 +181,8 @@
             keys.forEach(show); refresh();
         });
         $('download').addEventListener('click', () => {
-            saving = { ...mm }; buttons(); view.crank();
-            say('Building the files…', 'Dateien werden erzeugt …');
+            saving = { ...mm }; buttons(); say(); view.crank();
+            $('download').classList.add('busy');
             worker.postMessage({ job: 'save', ...mm, fit: $('fit').value });
         });
 
