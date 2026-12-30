@@ -141,7 +141,7 @@ export function viewer(canvas) {
     const at = (e) => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     // One finger or the mouse turns the machine, two fingers zoom and move it.
     const down = new Map();
-    let tapped = true, wheeled = -1e4;
+    let tapped = true, wheeled = -1e4, before = [yaw, tilt];
     const pair = () => {
         const [a, b] = [...down.values()];
         return { mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], gap: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])) };
@@ -149,16 +149,17 @@ export function viewer(canvas) {
     canvas.addEventListener('pointerdown', (e) => {
         if (down.size === 2) return;
         tapped = !down.size;
+        if (tapped) before = [yaw, tilt];
         down.set(e.pointerId, at(e)); canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener('pointermove', (e) => {
         const old = down.get(e.pointerId), now = at(e);
         if (!old) return;
         if (down.size === 2) {
-            const before = pair();
+            const then = pair();
             down.set(e.pointerId, now);
-            const after = pair();
-            zoomBy(after.gap / before.gap, before.mid, after.mid);
+            const since = pair();
+            zoomBy(since.gap / then.gap, then.mid, since.mid);
             return;
         }
         if (tapped && Math.hypot(now[0] - old[0], now[1] - old[1]) < 4) return;
@@ -168,7 +169,11 @@ export function viewer(canvas) {
         down.set(e.pointerId, now);
     });
     canvas.addEventListener('click', () => { if (tapped) crank(); });
-    for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, (e) => { down.delete(e.pointerId); });
+    canvas.addEventListener('pointerup', (e) => { down.delete(e.pointerId); });
+    canvas.addEventListener('pointercancel', (e) => {
+        // The browser needs a moment to see that a finger scrolls the page. Take back what turned until then.
+        if (down.delete(e.pointerId) && !down.size && zoom === 1) { [yaw, tilt] = before; ask(); }
+    });
     // Otherwise the browser takes two fingers for scrolling the page.
     canvas.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
     // Somebody scrolling down the page passes over the picture: only a push that began on it zooms.
@@ -180,7 +185,7 @@ export function viewer(canvas) {
     canvas.addEventListener('wheel', (e) => {
         if (!ours && !e.ctrlKey) return;
         // Zoomed out all the way, the wheel scrolls the page, but not with the same push that zoomed out.
-        if (zoom === 1 && e.deltaY >= 0 && e.timeStamp - wheeled > 300) return;
+        if (zoom === 1 && e.deltaY >= 0 && !e.ctrlKey && e.timeStamp - wheeled > 300) return;
         wheeled = e.timeStamp;
         e.preventDefault();
         const step = e.deltaY * [1, 33, 400][e.deltaMode];
