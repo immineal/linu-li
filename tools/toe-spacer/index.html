@@ -296,7 +296,7 @@
             const U = Object.fromEntries(['r', 'c', 's', 'from', 'to', 'grow', 'warp', 'gloss'].map((n) => [n, gl.getUniformLocation(prog, n)]));
             const part = () => ({ vao: gl.createVertexArray(), p: gl.createBuffer(), n: gl.createBuffer(), k: gl.createBuffer(), i: gl.createBuffer(), count: 0 });
             const parts = { spacer: part(), foot: part() };
-            let foot = null, made = null, posed = null, stale = false, size = [0, 0], yaw = Math.PI + 0.35, tilt = 0.8, frame = 0, withFoot = true;
+            let foot = null, made = null, posed = null, stale = false, size = [0, 0], yaw = Math.PI + 1.2, tilt = 0.8, frame = 0, withFoot = true;
             const edges = (l) => l.divX.flatMap((x, i) => [x - l.p.gaps[i] / 2, x + l.p.gaps[i] / 2]);
             const upload = (m, at, buf, data, width, use) => {
                 gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
