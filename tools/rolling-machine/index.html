@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<!-- unlisted: works like any other tool, but is kept off the front page, the
+     sitemap and search engines. The link is given out with the 3D files. -->
+<html lang="en" data-status="unlisted">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title data-de="Zigarettenroller nach Maß | Linus Linhof">Rolling Machine to Measure | Linus Linhof</title>
+    <link rel="stylesheet" href="../../assets/css/style.css">
+    <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+    <script src="../../assets/vendor/jszip.min.js" defer></script>
+    <script src="../../assets/vendor/jspdf.umd.min.js" defer></script>
+    <style>
+        .rm-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; align-items: start; }
+        @media (max-width: 768px) { .rm-grid { grid-template-columns: minmax(0, 1fr); } }
+        .rm-stage { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 1.25rem; }
+        .rm-stage canvas { display: block; width: 100%; height: 340px; cursor: grab; touch-action: pan-y; }
+        .rm-stage canvas:active { cursor: grabbing; }
+        .rm-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 5rem; gap: 0.75rem; align-items: center; margin-bottom: 0.5rem; }
+        .rm-row label { margin: 0; font-weight: 400; }
+        .rm-row input[type=number] { margin: 0; padding: 0.35rem 0.4rem; text-align: right; font-family: var(--font-heading); font-size: 0.95rem; }
+        .rm-row select { grid-column: 2 / -1; margin: 0; padding: 0.5rem 0.6rem; }
+        @media (max-width: 768px) { .rm-row { grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem; } }
+        .rm-block { margin-bottom: 2rem; }
+        .rm-block h2 { font-size: 1.25rem; margin-bottom: 0.75rem; }
+        .rm-note { font-size: 0.9rem; color: var(--ink-secondary); margin-bottom: 1rem; }
+        .rm-error { color: var(--accent); font-size: 0.9rem; margin: 0.75rem 0 0; }
+        .rm-error:empty { display: none; }
+        .rm-after { margin-top: 1.25rem; }
+        :is(input, button, canvas, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="container">
+            <div class="tool-header">
+                <h1 data-de="Zigarettenroller nach Maß">Rolling Machine to Measure</h1>
+                <p data-de="Maße einstellen, Dateien herunterladen, in PETG drucken.">Set your size, download the files, print them in PETG.</p>
+            </div>
+
+            <div class="card rm-grid">
+                <div>
+                    <div class="rm-block">
+                        <h2 data-de="Größe">Size</h2>
+                        <div class="rm-row"><label for="filter" data-de="Filter, Ø mm">Filter, ø mm</label><input type="range" id="filterSlide" min="5" max="9" step="0.1" aria-label="Filter diameter" data-de-attr="aria-label:Filterdurchmesser"><input type="number" id="filter" inputmode="decimal" min="5" max="9" step="any"></div>
+                        <div class="rm-row"><label for="paper" data-de="Papier, mm">Paper, mm</label><input type="range" id="paperSlide" min="60" max="110" step="0.5" aria-label="Paper length" data-de-attr="aria-label:Papierlänge"><input type="number" id="paper" inputmode="decimal" min="60" max="110" step="any"></div>
+                        <div class="rm-row"><label for="size" data-de="Oder wählen">Or pick one</label><select id="size">
+                            <option value="">–</option>
+                            <option>5.3 × 70</option><option>6 × 70</option><option>6 × 78</option><option>6 × 108</option><option>8 × 70</option>
+                        </select></div>
+                    </div>
+
+                    <div class="rm-block">
+                        <h2 data-de="Passung">Fit</h2>
+                        <p class="rm-note" data-de="Drucke zuerst den Passungstest. Der Stift soll fest sitzen, aber wieder herausgehen.">Print the fit test first. The pin should sit firmly but still come out.</p>
+                        <div class="rm-row"><label for="fit" data-de="Bestes Loch">Best hole</label><select id="fit" data-save>
+                            <option value="tight" data-de="1 Punkt, eng">1 dot, tight</option>
+                            <option value="normal" data-de="2 Punkte, normal" selected>2 dots, normal</option>
+                            <option value="loose" data-de="3 Punkte, locker">3 dots, loose</option>
+                        </select></div>
+                        <button type="button" class="button sm outline" id="fitTest" disabled data-de="Passungstest herunterladen">Download fit test</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="rm-stage">
+                        <canvas id="view" tabindex="0" role="img" aria-label="3D preview of the machine. Drag or use the arrow keys to turn it." data-de-attr="aria-label:3D-Vorschau der Maschine. Zum Drehen ziehen oder Pfeiltasten benutzen."></canvas>
+                    </div>
+                    <button type="button" class="button" id="download" disabled data-de="Alle Teile herunterladen">Download all parts</button>
+                    <p class="rm-error" id="message" role="status"></p>
+                    <p class="rm-note rm-after" data-de="PETG, 0,15 mm Schichten, 245 °C, Lüfter höchstens 30 %, ohne Stützen. Alles massiv außer dem Körper. Brim an Walzen und Zahnrädern. Die Walze (barrel) zweimal drucken, belt.pdf in 100 %.">PETG, 0.15 mm layers, 245 °C, fan at 30% or less, no supports. Everything solid except the body. Brim on the barrels and gears. Print the barrel twice and belt.pdf at 100%.</p>
+                    <p class="rm-note"><a href="https://www.printables.com/model/1989468" data-de="Zusammenbau und Drehen">Assembly and rolling</a></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../../assets/js/i18n.js"></script>
+    <script src="../../assets/js/layout.js"></script>
+    <script type="module">
+        import { LIMITS, spec } from './roller.js';
+        import { beltPDF } from './belt.js';
+        import { viewer } from './view.js';
+
+        const $ = (id) => document.getElementById(id);
+        const t = window.LL_I18N.t;
+        const mm = { filter: 6, paper: 70 }, keys = ['filter', 'paper'];
+        const okay = (k) => mm[k] >= LIMITS[k][0] && mm[k] <= LIMITS[k][1];
+        const view = viewer($('view'));
+
+        /* ---- worker: previews replace each other, only the newest counts ---- */
+        const worker = new Worker('./worker.js', { type: 'module' });
+        let ready = false, busy = false, queued = false, saving = null, making = null, broken = false;
+        const say = (en, de) => { $('message').textContent = en ? t(en, de) : ''; };
+        function buttons() {
+            $('download').disabled = !ready || !!saving || !keys.every(okay);
+            $('fitTest').disabled = !ready || !!saving;
+        }
+        function refresh() {
+            for (const k of keys) $(k).setAttribute('aria-invalid', !okay(k));
+            buttons();
+            const size = `${mm.filter} × ${mm.paper}`;
+            $('size').value = [...$('size').options].some((o) => o.value === size) ? size : '';
+            if (!keys.every(okay)) { say('Filter 5 to 9 mm, paper 60 to 110 mm.', 'Filter 5 bis 9 mm, Papier 60 bis 110 mm.'); return; }
+            if (!saving && !broken) say();
+            // The picture follows at once by stretching the last exact shape.
+            view.pose(spec(mm.paper, mm.filter));
+            build();
+        }
+        function build() {
+            if (!ready) return;
+            if (busy) { queued = true; return; }
+            busy = true;
+            making = spec(mm.paper, mm.filter);
+            worker.postMessage({ job: 'preview', ...mm });
+        }
+        function failed() {
+            broken = true;
+            say('Something went wrong. Reload the page and try again.', 'Da ging etwas schief. Lade die Seite neu und versuch es noch einmal.');
+        }
+        worker.onmessage = async ({ data }) => {
+            if (data.job === 'preview') {
+                busy = false;
+                if (data.parts) view.load(data.parts, making); else failed();
+                if (queued) { queued = false; build(); }
+                return;
+            }
+            if (data.job === 'start') {
+                if (data.error) { failed(); return; }
+                ready = true;
+                view.load(data.parts, null);
+                refresh();
+                return;
+            }
+            const job = saving;
+            try {
+                if (data.error) throw new Error(data.error);
+                let name = 'fit-test.stl', blob;
+                if (data.job === 'fit') blob = new Blob([data.files[name]], { type: 'model/stl' });
+                else {
+                    name = `rolling-machine_${job.filter}x${job.paper}.zip`;
+                    const zip = new window.JSZip();
+                    for (const [n, d] of Object.entries(data.files)) zip.file(n, d);
+                    zip.file('belt.pdf', beltPDF(new window.jspdf.jsPDF(), spec(job.paper, job.filter)));
+                    blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+                }
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = name;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+                say();
+            } catch { failed(); }
+            saving = null;
+            buttons();
+        };
+        worker.onerror = () => say('Your browser is too old for this page.', 'Dein Browser ist zu alt für diese Seite.');
+
+        /* ---- events ---- */
+        const show = (k) => { $(k).value = mm[k]; $(k + 'Slide').value = mm[k]; };
+        for (const k of keys) {
+            $(k).addEventListener('input', () => { mm[k] = Math.round(parseFloat($(k).value) * 100) / 100; $(k + 'Slide').value = mm[k] || 0; refresh(); });
+            $(k + 'Slide').addEventListener('input', () => { mm[k] = +$(k + 'Slide').value; $(k).value = mm[k]; refresh(); });
+        }
+        $('size').addEventListener('change', () => {
+            if (!$('size').value) return;
+            [mm.filter, mm.paper] = $('size').value.split(' × ').map(Number);
+            keys.forEach(show); refresh();
+        });
+        const save = (job) => {
+            saving = { ...mm }; buttons();
+            say('Building the files…', 'Dateien werden erzeugt …');
+            worker.postMessage({ job, ...mm, fit: $('fit').value });
+        };
+        $('download').addEventListener('click', () => save('save'));
+        $('fitTest').addEventListener('click', () => save('fit'));
+
+        keys.forEach(show); refresh();
+        worker.postMessage({ job: 'start' });
+    </script>
+</body>
+</html>
