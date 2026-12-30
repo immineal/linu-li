@@ -226,7 +226,10 @@
             a.href = URL.createObjectURL(new Blob([data.stl], { type: 'model/stl' }));
             a.download = name;
             a.click();
-            setTimeout(done, 800); // the browser's own download message takes a moment to show
+            // The page can't see the browser's save window, only that it takes the focus. Without one: 5 s.
+            const limit = setTimeout(() => shown(), 5000);
+            const shown = () => { clearTimeout(limit); window.removeEventListener('blur', shown); done(); };
+            window.addEventListener('blur', shown);
             setTimeout(() => URL.revokeObjectURL(a.href), 10000);
         };
         worker.onerror = () => {
